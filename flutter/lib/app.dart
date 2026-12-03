@@ -121,7 +121,7 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
           final platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
           final splashDark = ThemeController.isDark(themes.mode, platform);
           return MaterialApp.router(
-            title: 'learnfromai',
+            title: 'Encyclopia',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
             darkTheme: buildTheme(brightness: Brightness.dark),
