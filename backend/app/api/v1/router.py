@@ -54,6 +54,14 @@ from app.features.user_events.service import record_events
 router = APIRouter()
 
 
+@router.get("/config/app-version")
+def app_version() -> dict[str, str]:
+    """The oldest app version that may run (learnfromdata shared/app_update/SPEC.md)."""
+    from app.core.config import get_settings
+
+    return {"min_app_version": get_settings().min_app_version.strip()}
+
+
 class FirebaseBody(BaseModel):
     id_token: str
 

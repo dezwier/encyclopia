@@ -42,6 +42,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+  # Force update; see learnfromdata/shared/app_update/SPEC.md.
+  lfd_app_update:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/app_update/flutter
   image_picker: ^1.2.3
   http_parser: ^4.1.2
   audioplayers: ^6.7.1

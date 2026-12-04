@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:provider/provider.dart';
 
 import 'core/router/app_router.dart';
@@ -21,6 +22,7 @@ class AdaptiveMasteryApp extends StatefulWidget {
     this.initialThemeMode,
     this.splashHold = const Duration(milliseconds: 650),
     this.showBrandedSplash = true,
+    this.appUpdate,
   });
 
   final AuthController auth;
@@ -29,6 +31,9 @@ class AdaptiveMasteryApp extends StatefulWidget {
   final ThemeMode? initialThemeMode;
   final Duration splashHold;
   final bool showBrandedSplash;
+
+  /// Blocks the app while this version is too old; null in tests.
+  final AppUpdate? appUpdate;
 
   @override
   State<AdaptiveMasteryApp> createState() => _AdaptiveMasteryAppState();
@@ -132,7 +137,7 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
             themeMode: themes.mode,
             routerConfig: router,
             builder: (context, child) {
-              return Stack(
+              final app = Stack(
                 fit: StackFit.expand,
                 children: [
                   // Match scaffold paper under the router so no black window shows through.
@@ -150,6 +155,8 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
                     ),
                 ],
               );
+              final update = widget.appUpdate;
+              return update == null ? app : AppUpdateGate(update: update, child: app);
             },
           );
         },

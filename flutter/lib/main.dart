@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
 
 import 'app.dart';
 import 'core/config.dart';
@@ -35,6 +36,11 @@ Future<void> main() async {
   );
   api.refreshIdToken = auth.refreshSession;
   final graph = GraphController(api: api);
+  final appUpdate = AppUpdate(
+    fetchPolicy: () => api.get('/config/app-version', retry: false),
+    // Set once Encyclopia is in the App Store: https://apps.apple.com/app/id…
+    appStoreUrl: null,
+  )..start();
 
   runApp(
     AdaptiveMasteryApp(
@@ -42,6 +48,7 @@ Future<void> main() async {
       account: account,
       graph: graph,
       initialThemeMode: initialTheme,
+      appUpdate: appUpdate,
     ),
   );
 }

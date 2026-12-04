@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     llm_provider: str = "openai"
     access_token_expire_minutes: int = 60 * 24 * 7
     api_v1_prefix: str = "/api/v1"
+    # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version
+    # that may run, from MIN_APP_VERSION. Empty blocks nothing.
+    min_app_version: str = ""
 
     # --- Affinity (profile map + base tile score for cron) ---
     # Per-user normalized factors, then weighted sum (weights default 1):
