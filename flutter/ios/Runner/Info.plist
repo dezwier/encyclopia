@@ -51,5 +51,17 @@
 		<true/>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Choose a topic image or profile photo.</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<!-- Google Sign-In: REVERSED_CLIENT_ID from GoogleService-Info.plist -->
+					<string>com.googleusercontent.apps.124258867891-nr0rc1p6mbju3q8fcnhkrrcl94fqmekp</string>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </plist>
