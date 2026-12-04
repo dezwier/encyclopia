@@ -27,7 +27,11 @@ Future<void> main() async {
   final account = AccountController(
     backend: auth,
     methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
-    googleServerClientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+    // OAuth web client of the learnfromai Firebase project (public). Google sign-in on Android needs it.
+    googleServerClientId: const String.fromEnvironment(
+      'GOOGLE_WEB_CLIENT_ID',
+      defaultValue: '124258867891-u16bsai4rllra5dh6aobs7bev2lot880.apps.googleusercontent.com',
+    ),
   );
   api.refreshIdToken = auth.refreshSession;
   final graph = GraphController(api: api);
