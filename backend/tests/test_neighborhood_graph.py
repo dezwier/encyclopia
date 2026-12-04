@@ -26,7 +26,7 @@ def test_preferences_neighborhood_is_global(client, auth, user, session):
     assert body["extended"] == 14
     assert body["canvas_max"] == 30
     assert body["min_per_bucket"] == 2
-    assert response.json()["llm_provider"] == "openai"
+    assert "llm_provider" not in response.json()
 
     # Personal neighborhood patches are ignored; sizes stay global.
     patched = client.patch(
@@ -51,34 +51,15 @@ def test_preferences_neighborhood_is_global(client, auth, user, session):
     }
 
 
-def test_llm_provider_preference(client, auth, user, session):
-    from app.features.knowledge_graph.preferences import llm_provider_for
-
-    bad = client.patch(
-        "/api/v1/me/preferences",
-        headers=auth,
-        json={"llm_provider": "claude"},
-    )
-    assert bad.status_code == 422
-
-    patched = client.patch(
-        "/api/v1/me/preferences",
-        headers=auth,
-        json={"llm_provider": "chatgpt"},
-    )
+def test_old_llm_provider_preference_is_dropped(client, auth, user, session):
+    user.preferences = {"llm_provider": "gemini"}
+    session.add(user)
+    session.commit()
+    patched = client.patch("/api/v1/me/preferences", headers=auth, json={"llm_provider": "gemini"})
     assert patched.status_code == 200
-    assert patched.json()["llm_provider"] == "openai"
+    assert "llm_provider" not in patched.json()
     session.refresh(user)
-    assert llm_provider_for(user) == "openai"
-    assert user.preferences.get("llm_provider") == "openai"
-
-    back = client.patch(
-        "/api/v1/me/preferences",
-        headers=auth,
-        json={"llm_provider": "gemini"},
-    )
-    assert back.status_code == 200
-    assert back.json()["llm_provider"] == "gemini"
+    assert "llm_provider" not in (user.preferences or {})
 
 
 def test_stored_personal_neighborhood_ignored(client, auth, user, session):

@@ -64,21 +64,6 @@ class GenerationJobWatcher(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
 
 
-class LlmUsage(SQLModel, table=True):
-    __tablename__ = "llm_usage"
-
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
-    user_id: UUID | None = Field(default=None, foreign_key="users.id", index=True)
-    job_id: UUID | None = Field(default=None, foreign_key="generation_jobs.id")
-    task: str
-    provider: str
-    model: str
-    input_tokens: int = 0
-    output_tokens: int = 0
-    estimated_cost_usd: float = 0.0
-    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
-
-
 class WorkerHeartbeat(SQLModel, table=True):
     __tablename__ = "worker_heartbeats"
 

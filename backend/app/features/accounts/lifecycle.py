@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 from app.features.accounts.models import User
 from app.features.content.models import QuizBitFeedback
 from app.features.knowledge_graph.node_models import KnowledgeRequest, KnowledgeRequestNode
-from app.features.platform.models import GenerationJob, GenerationJobWatcher, LlmUsage
+from app.features.platform.models import GenerationJob, GenerationJobWatcher
 from app.features.reviews.models import UserPackReview
 from app.features.user_events.models import UserTopicEvent
 
@@ -42,5 +42,7 @@ def delete_account(session: Session, user: User) -> None:
         .where(GenerationJob.user_id == user.id)
         .values(user_id=None, idempotency_key=None)
     )
-    session.exec(update(LlmUsage).where(LlmUsage.user_id == user.id).values(user_id=None))
+    from app.features.platform.llm import get_llm
+
+    get_llm().store.forget_user(user.id)
     session.delete(user)

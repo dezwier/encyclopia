@@ -24,7 +24,7 @@ from app.features.knowledge_graph.neighborhood import set_progress
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.content_llm import get_content_llm
 from app.features.platform.jobs import renew_lease
-from app.features.platform.llm import assert_user_quota, bind_usage_sink, maybe_record_usage
+from app.features.platform.llm import assert_user_quota
 from app.features.platform.models import GenerationJob, GenerationJobWatcher
 from app.features.platform.neighborhood_llm import parse_uuid
 
@@ -100,13 +100,8 @@ def expand_content(session: Session, job: GenerationJob) -> dict:
             "bit_ids": [],
         }
 
-    from app.features.accounts.models import User
-    from app.features.knowledge_graph.preferences import preferred_llm_provider
-
-    user = session.get(User, user_id)
-    llm = get_content_llm(preferred_llm_provider(user))
-    setattr(llm, "heartbeat", lambda: renew_lease(session, job))
-    bind_usage_sink(llm, session, user_id=user_id, job_id=job.id, task="content")
+    llm = get_content_llm(user_id=user_id)
+    llm.heartbeat = lambda: renew_lease(session, job)
     only_checks = all(kind.startswith("check") for kind in missing)
     message = (
         "Writing extra checks…"
@@ -129,7 +124,7 @@ def expand_content(session: Session, job: GenerationJob) -> dict:
         recipe_version=recipe_version,
         exclude_pack_index=pack_index,
     )
-    bits, usage = llm.generate_bits(
+    bits, _usage = llm.generate_bits(
         node.name,
         node.description,
         kinds=missing,
@@ -138,7 +133,6 @@ def expand_content(session: Session, job: GenerationJob) -> dict:
         pack_index=pack_index,
     )
     renew_lease(session, job)
-    maybe_record_usage(session, llm, user_id=user_id, job_id=job.id, task="content", usage=usage)
     session.commit()
     assert_user_quota(session, user_id)
 

@@ -3,10 +3,8 @@ import os
 os.environ["DATABASE_URL"] = "postgresql+psycopg://desiredewaele@localhost:5432/adaptive_mastery_test"
 os.environ["SECRET_KEY"] = "test-secret-key-adaptive-mastery-32b"
 os.environ["ENVIRONMENT"] = "test"
-os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_DAILY_TOKENS_USER_LIMIT"] = "1000000"
-os.environ["LLM_DAILY_SPEND_EUR_LIMIT"] = "3"
-os.environ["LLM_USD_PER_EUR"] = "1.0"
+os.environ["LLM_DAILY_LIMIT_USD"] = "3"
 os.environ["SENTRY_DSN"] = ""
 
 import pytest
@@ -37,7 +35,7 @@ def clean_db():
             text(
                 "TRUNCATE TABLE user_pack_reviews, user_topic_events, quiz_bit_feedback, knowledge_request_nodes, knowledge_requests, "
                 "knowledge_edges, knowledge_nodes, knowledge_bits, knowledge_pack_images, "
-                "llm_usage, generation_job_watchers, generation_jobs, "
+                "lfd_llm_usage, generation_job_watchers, generation_jobs, "
                 "worker_heartbeats, cron_runs, ranking_config, users RESTART IDENTITY CASCADE"
             )
         )

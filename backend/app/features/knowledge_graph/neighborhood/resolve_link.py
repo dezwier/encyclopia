@@ -16,7 +16,7 @@ from app.features.knowledge_graph.neighborhood.constants import (
     set_progress,
 )
 from app.features.knowledge_graph.node_models import KnowledgeEdge, KnowledgeNode
-from app.features.platform.llm import assert_user_quota, maybe_record_usage
+from app.features.platform.llm import assert_user_quota
 from app.features.platform.models import GenerationJob
 from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
 
@@ -214,7 +214,6 @@ def _match_topics_batch(
     if not pending:
         return {}
     assert_user_quota(session, user_id)
-    setattr(llm, "usage_task", "sameness")
     candidates = [
         {
             "key": str(item["key"]),
@@ -224,10 +223,7 @@ def _match_topics_batch(
         }
         for item in pending
     ]
-    matched, usage = llm.match_topics(candidates)
-    maybe_record_usage(
-        session, llm, user_id=user_id, job_id=job_id, task="sameness", usage=usage
-    )
+    matched, _usage = llm.match_topics(candidates)
     session.flush()
     assert_user_quota(session, user_id)
     raw = matched.get("matches") if isinstance(matched, dict) else {}

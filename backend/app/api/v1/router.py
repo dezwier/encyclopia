@@ -25,8 +25,6 @@ from app.features.content.service import content_for_node, content_or_expand
 from app.features.knowledge_graph.graph import focus_or_enqueue, graph_for_focus
 from app.features.knowledge_graph.node_ops import delete_knowledge_node, update_knowledge_node
 from app.features.knowledge_graph.preferences import (
-    llm_provider_for,
-    merge_llm_provider_pref,
     merge_neighborhood_prefs,
     neighborhood_counts,
 )
@@ -89,7 +87,6 @@ class KnowledgeImageBody(BaseModel):
 
 class PreferencesBody(BaseModel):
     neighborhood: dict[str, Any] | None = None
-    llm_provider: str | None = None
 
 
 class MePatchBody(BaseModel):
@@ -388,7 +385,6 @@ def patch_cron_weights(
 def get_preferences(user: User = Depends(get_current_user)):
     return {
         "neighborhood": neighborhood_counts(user),
-        "llm_provider": llm_provider_for(user),
     }
 
 
@@ -399,17 +395,13 @@ def patch_preferences(
     session: Session = Depends(get_session),
 ):
     prefs = user.preferences
-    if body.neighborhood is not None:
-        prefs = merge_neighborhood_prefs(prefs, body.neighborhood)
-    if body.llm_provider is not None:
-        prefs = merge_llm_provider_pref(prefs, body.llm_provider)
+    prefs = merge_neighborhood_prefs(prefs, body.neighborhood)
     user.preferences = prefs
     session.add(user)
     session.commit()
     session.refresh(user)
     return {
         "neighborhood": neighborhood_counts(user),
-        "llm_provider": llm_provider_for(user),
     }
 
 

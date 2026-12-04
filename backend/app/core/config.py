@@ -19,33 +19,23 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-change-me"
     firebase_service_account_json: str = ""
     firebase_auth_emulator_host: str = ""
-    google_gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash-lite"
-    gemini_temperature: float = 0.0
-    # Native Gemini image model (~$0.034 / 1K square). Imagen predict API is shut down.
-    gemini_image_model: str = "gemini-3.1-flash-lite-image"
+    # OpenAI through lfd-llm (learnfromdata shared/llm/SPEC.md).
     openai_api_key: str = ""
     openai_model: str = "gpt-5-mini"
-    openai_temperature: float = 0.0
-    # gpt-image-1 was shut down Oct 2026; flare + low ≈ near €0.05 target.
     openai_image_model: str = "gpt-image-2.5-flare"
     openai_image_quality: str = "low"
     openai_image_size: str = "1024x1024"
     cors_origins: str = "http://localhost:8080"
     sentry_dsn: str = ""
     llm_daily_tokens_user_limit: int = 1_000_000
-    # Hard global daily cap from recorded LLM usage × published rates (≈€3 ≈ $3).
-    llm_daily_spend_eur_limit: float = 3.0
-    # USD per EUR for the cap (1.0 ≈ treat €1 as $1; raise to stop earlier).
-    llm_usd_per_eur: float = 1.0
+    # All of Encyclopia stops calling OpenAI for the rest of the UTC day at this spend.
+    llm_daily_limit_usd: float = 3.0
     graph_expansion_max_nodes: int = 80
     job_worker_concurrency: int = 2
     # Long enough for LLM timeouts + consolidate/merge; progress also renews the lease.
     job_lease_seconds: int = 600
     job_max_attempts: int = 3
     job_idle_seconds: float = 1.0
-    # Server default when the user has no llm_provider preference: openai | gemini | fake.
-    llm_provider: str = "openai"
     access_token_expire_minutes: int = 60 * 24 * 7
     api_v1_prefix: str = "/api/v1"
     # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version

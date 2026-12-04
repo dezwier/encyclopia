@@ -171,7 +171,7 @@ def test_pack_image_skips_when_present_unless_regenerate(client, auth, session):
     session.commit()
     _add_pack(session, node.id)
 
-    png, _ = get_image_llm("fake").generate_image("Softmax", None)
+    png, _ = get_image_llm().generate_image("Softmax", None)
     session.add(
         KnowledgePackImage(
             node_id=node.id,

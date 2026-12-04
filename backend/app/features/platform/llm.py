@@ -1,140 +1,71 @@
-"""LLM usage accounting and hard daily spend / token quotas."""
+"""OpenAI for Encyclopia, through the shared lfd-llm (learnfromdata shared/llm/SPEC.md).
+
+One `LLM` per process records every call in `lfd_llm_usage` and stops for the day at
+LLM_DAILY_LIMIT_USD. On top of that, each user has a daily token quota.
+"""
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from functools import lru_cache
 from uuid import UUID
 
-from sqlmodel import Session, func, select
+from lfd_llm import LLM, LLMError, LLMUnavailable, SpendLimitReached, Usage, UsageStore
+from lfd_llm.usage import day_start
 
 from app.core.config import get_settings
-from app.core.time import utcnow
-from app.features.platform.models import LlmUsage
+from app.core.db import engine
+from app.core.errors import generation_unavailable, rate_limited
 
 
-def record_usage(
-    session: Session,
-    *,
-    user_id: UUID | None,
-    job_id: UUID | None,
-    task: str,
-    provider: str,
-    usage: dict,
-) -> None:
-    session.add(
-        LlmUsage(
-            user_id=user_id,
-            job_id=job_id,
-            task=task,
-            provider=provider,
-            model=str(usage.get("model") or provider),
-            input_tokens=int(usage.get("input_tokens") or 0),
-            output_tokens=int(usage.get("output_tokens") or 0),
-            estimated_cost_usd=float(usage.get("estimated_cost_usd") or 0),
-        )
+@lru_cache
+def get_llm() -> LLM:
+    s = get_settings()
+    return LLM(
+        app="encyclopia",
+        api_key=s.openai_api_key or None,
+        store=UsageStore(engine),
+        model=s.openai_model,
+        image_model=s.openai_image_model,
+        image_size=s.openai_image_size,
+        image_quality=s.openai_image_quality,
+        daily_limit_usd=s.llm_daily_limit_usd,
     )
 
 
-def tokens_used_today(session: Session, user_id: UUID) -> int:
-    start = _day_start()
-    total = session.exec(
-        select(func.coalesce(func.sum(LlmUsage.input_tokens + LlmUsage.output_tokens), 0)).where(
-            LlmUsage.user_id == user_id,
-            LlmUsage.created_at >= start,
-        )
-    ).one()
-    return int(total)
+def use_fakes() -> bool:
+    """Tests never call OpenAI."""
+    return get_settings().environment == "test"
 
 
-def spend_usd_today(session: Session) -> float:
-    """Global (all users) USD spend today from recorded LLM usage."""
-    start = _day_start()
-    total = session.exec(
-        select(func.coalesce(func.sum(LlmUsage.estimated_cost_usd), 0.0)).where(
-            LlmUsage.created_at >= start,
-        )
-    ).one()
-    return float(total or 0.0)
+def record_fake(feature: str, user_id: UUID | None, *, images: int = 0) -> Usage:
+    """What a fake provider "used", recorded like a real call so quotas behave the same."""
+    usage = Usage(feature=feature, model="fake", user_id=None if user_id is None else str(user_id),
+                  input_tokens=0 if images else 12, output_tokens=0 if images else 24, images=images)
+    get_llm().store.record(usage)
+    return usage
 
 
-def spend_eur_today(session: Session) -> float:
-    settings = get_settings()
-    return spend_usd_today(session) / max(settings.llm_usd_per_eur, 0.01)
+@contextmanager
+def app_errors():
+    """lfd-llm errors as the API's and the worker's errors (terminal: don't retry the job)."""
+    try:
+        yield
+    except SpendLimitReached as exc:
+        raise rate_limited(str(exc)) from exc
+    except LLMUnavailable as exc:
+        raise generation_unavailable(str(exc), terminal=True) from exc
+    except LLMError as exc:
+        raise generation_unavailable(str(exc)) from exc
 
 
-def daily_spend_usd_limit() -> float:
-    settings = get_settings()
-    return float(settings.llm_daily_spend_eur_limit) * float(settings.llm_usd_per_eur)
-
-
-def assert_user_quota(session: Session, user_id: UUID) -> None:
-    """Per-user token cap + global daily euro spend cap (terminal)."""
-    from app.core.errors import rate_limited
-
-    settings = get_settings()
-    if tokens_used_today(session, user_id) >= settings.llm_daily_tokens_user_limit:
+def assert_user_quota(session, user_id: UUID) -> None:
+    """Per-user daily token cap, then the app's daily spend cap."""
+    del session  # usage lives in lfd_llm_usage, written in its own transaction
+    llm = get_llm()
+    since = day_start()
+    if llm.store.tokens(since, user_id=user_id) >= get_settings().llm_daily_tokens_user_limit:
         raise rate_limited("Daily token quota exceeded")
-    assert_daily_spend(session)
-
-
-def assert_daily_spend(session: Session, *, reserve_usd: float = 0.0) -> None:
-    """Hard stop when recorded LLM-billed spend for today hits the euro cap."""
-    from app.core.errors import rate_limited
-
-    limit_usd = daily_spend_usd_limit()
-    spent = spend_usd_today(session)
-    if spent + max(0.0, float(reserve_usd)) >= limit_usd:
-        eur = get_settings().llm_daily_spend_eur_limit
-        raise rate_limited(
-            f"Daily LLM spend limit reached (€{eur:g}). Try again tomorrow."
-        )
-
-
-def bind_usage_sink(
-    llm: object,
-    session: Session,
-    *,
-    user_id: UUID | None,
-    job_id: UUID | None,
-    task: str,
-) -> None:
-    """Record every provider HTTP response (incl. failed JSON) and re-check the cap."""
-
-    setattr(llm, "usage_task", task)
-
-    def _sink(usage: dict) -> None:
-        record_usage(
-            session,
-            user_id=user_id,
-            job_id=job_id,
-            task=str(getattr(llm, "usage_task", task) or task),
-            provider=getattr(llm, "name", "gemini"),
-            usage=usage,
-        )
-        session.flush()
-        assert_daily_spend(session)
-
-    def _before(reserve_usd: float) -> None:
-        assert_daily_spend(session, reserve_usd=float(reserve_usd or 0))
-
-    setattr(llm, "on_usage", _sink)
-    setattr(llm, "before_call", _before)
-
-
-def maybe_record_usage(
-    session: Session,
-    llm: object,
-    *,
-    user_id: UUID | None,
-    job_id: UUID | None,
-    task: str,
-    usage: dict,
-) -> None:
-    """Record returned usage for fake LLMs; live providers already billed via on_usage."""
-    if callable(getattr(llm, "on_usage", None)) and getattr(llm, "name", None) != "fake":
-        assert_daily_spend(session)
-        return
-    record_usage(session, user_id=user_id, job_id=job_id, task=task, provider=getattr(llm, "name", "fake"), usage=usage)
-
-
-def _day_start():
-    return utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    limit = llm.daily_limit_usd
+    if limit is not None and llm.store.spent_usd(since) >= limit:
+        raise rate_limited(f"Daily AI spend limit reached (${limit:g}). Try again tomorrow.")

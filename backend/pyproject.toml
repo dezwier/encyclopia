@@ -14,6 +14,7 @@ dependencies = [
   "pydantic-settings>=2.6",
   "pyjwt>=2.10",
   "httpx>=0.27",
+  "lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f616a99b0848bee4553e81612aa655c826b05b02.tar.gz#subdirectory=shared/llm/python",
   "lfd-account @ https://github.com/dezwier/learnfromdata/archive/115b1a9f9754f5479b67e06e0d122f4662e0c9ce.tar.gz#subdirectory=shared/account/python",
   "sentry-sdk>=2.18",
   "pillow>=10.4",

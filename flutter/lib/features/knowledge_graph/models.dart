@@ -15,21 +15,6 @@ class FocusTrailEntry {
   final String title;
 }
 
-/// Backend LLM provider preference: gemini | openai.
-class LlmProviderPref {
-  static const gemini = 'gemini';
-  static const openai = 'openai';
-
-  static String normalize(Object? raw) {
-    final value = (raw?.toString() ?? '').trim().toLowerCase();
-    if (value == gemini || value == 'google') return gemini;
-    return openai;
-  }
-
-  static String label(String provider) =>
-      provider == openai ? 'ChatGPT' : 'Gemini';
-}
-
 /// Global neighborhood sizes (not per-user).
 class NeighborhoodPrefs {
   const NeighborhoodPrefs({
