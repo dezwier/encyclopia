@@ -20,7 +20,7 @@ def _alembic(database: str, revision: str) -> None:
     env = os.environ.copy()
     env["DATABASE_URL"] = f"postgresql+psycopg://desiredewaele@localhost:5432/{database}"
     env["SECRET_KEY"] = "test-secret-key-adaptive-mastery-32b"
-    env["LLM_PROVIDER"] = "fake"
+    env["ENVIRONMENT"] = "test"
     subprocess.check_call([sys.executable, "-m", "alembic", "upgrade", revision], env=env)
 
 

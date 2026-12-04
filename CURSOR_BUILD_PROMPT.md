@@ -3,7 +3,7 @@
 Build the application specified in `MASTER_ANY_TOPIC_SPEC.md` (place this file at `docs/SPEC.md` in the new repo). Treat it as the product and engineering acceptance contract, not general inspiration.
 
 Before editing code:
-1. Inspect the local Git reference repos `archipelago`, `cycletravels`, and `mesozoica` wherever they are checked out. Read `AGENTS.md`, relevant architecture docs, current Firebase auth flow, Flutter HTTP/token handling, Gemini transport/structured output and usage accounting, FastAPI DB/Alembic setup, Railway manifests, and existing test patterns. If a repo is absent, note it and do not invent details.
+1. Inspect the local Git reference repos `archipelago`, `cycletravels`, and `mesozoica` wherever they are checked out. Read `AGENTS.md`, relevant architecture docs, current Firebase auth flow, Flutter HTTP/token handling, LLM transport/structured output and usage accounting, FastAPI DB/Alembic setup, Railway manifests, and existing test patterns. If a repo is absent, note it and do not invent details.
 2. Create `docs/REUSE_AUDIT.md` mapping exact existing files and commit hashes to what will be reused/adapted, with reasons. Keep these repos unchanged.
 3. Start a new standalone Flutter + FastAPI + PostgreSQL + Railway project, keeping credentials, Firebase app, DB, Railway service and app IDs isolated.
 4. Write `docs/ARCHITECTURE.md` and an initial ADR about immutable graph releases, personal overlays, and objective-level mastery evidence/migration.
