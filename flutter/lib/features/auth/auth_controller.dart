@@ -1,8 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:lfd_account/lfd_account.dart';
 
 import '../../core/networking/api_client.dart';
 import '../../core/networking/api_exception.dart';
-import 'auth_gateway.dart';
 
 class UserProfile {
   UserProfile({
@@ -61,42 +62,53 @@ class UserProfile {
   }
 }
 
-class AuthController extends ChangeNotifier {
-  AuthController({required this.api, required this.gateway});
+/// The signed-in learner's profile and app session.
+///
+/// Credentials live in Firebase and are handled by `AccountController`
+/// (lfd_account); this class is its [AccountBackend].
+class AuthController extends ChangeNotifier implements AccountBackend {
+  AuthController({required this.api, Future<String?> Function()? freshIdToken})
+      : _freshIdToken = freshIdToken ?? (() async => FirebaseAuth.instance.currentUser?.getIdToken(true));
 
   final ApiClient api;
-  final AuthGateway gateway;
+  final Future<String?> Function() _freshIdToken;
   UserProfile? user;
   /// Cached bytes for API-hosted `/me/photo` (not for external http URLs).
   Uint8List? photoBytes;
   bool loading = false;
   String? error;
 
-  Future<void> signIn(String email, String password) async {
-    loading = true;
+  @override
+  Future<void> signedIn(String firebaseIdToken) async {
+    final response = await api.post('/auth/firebase', body: {'id_token': firebaseIdToken}, skipAuth: true);
+    await api.tokens.write(response['access_token'] as String);
+    user = UserProfile.fromJson(Map<String, dynamic>.from(response['user'] as Map));
     error = null;
+    await _refreshPhotoBytes();
     notifyListeners();
-    try {
-      await gateway.signIn(email, password);
-      final idToken = await gateway.idToken();
-      if (idToken == null) throw StateError('Firebase did not return an ID token');
-      final response = await api.post('/auth/firebase', body: {'id_token': idToken}, skipAuth: true);
-      await api.tokens.write(response['access_token'] as String);
-      user = UserProfile.fromJson(Map<String, dynamic>.from(response['user'] as Map));
-      await _refreshPhotoBytes();
-    } on ApiException catch (exc) {
-      error = exc.message;
-    } catch (exc) {
-      error = exc.toString();
-    } finally {
-      loading = false;
-      notifyListeners();
-    }
+  }
+
+  @override
+  Future<void> signedOut() async {
+    await api.tokens.write(null);
+    user = null;
+    photoBytes = null;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteData() async {
+    await api.delete('/account/data');
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await api.delete('/account');
   }
 
   Future<bool> refreshSession() async {
     try {
-      final idToken = await gateway.idToken(forceRefresh: true);
+      final idToken = await _freshIdToken();
       if (idToken == null) return false;
       final response = await api.post('/auth/firebase', body: {'id_token': idToken}, skipAuth: true);
       await api.tokens.write(response['access_token'] as String);
@@ -191,35 +203,5 @@ class AuthController extends ChangeNotifier {
     } on ApiException {
       photoBytes = null;
     }
-  }
-
-  Future<void> updateAccount({
-    String? email,
-    String? currentPassword,
-    String? newPassword,
-  }) async {
-    final currentEmail = user?.email;
-    if (email != null && email.trim().isNotEmpty && email.trim() != currentEmail) {
-      if (currentEmail == null || currentPassword == null || currentPassword.isEmpty) {
-        throw StateError('Current password is required to change email');
-      }
-      await gateway.reauthenticate(email: currentEmail, password: currentPassword);
-      await gateway.updateEmail(email.trim());
-    }
-    if (newPassword != null && newPassword.isNotEmpty) {
-      if (currentEmail == null || currentPassword == null || currentPassword.isEmpty) {
-        throw StateError('Current password is required to change password');
-      }
-      await gateway.reauthenticate(email: currentEmail, password: currentPassword);
-      await gateway.updatePassword(newPassword);
-    }
-  }
-
-  Future<void> signOut() async {
-    await gateway.signOut();
-    await api.tokens.write(null);
-    user = null;
-    photoBytes = null;
-    notifyListeners();
   }
 }

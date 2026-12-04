@@ -12,6 +12,7 @@ from app.core.db import get_session
 from app.core.errors import AppError, forbidden, not_found
 from app.core.security import get_current_user
 from app.features.accounts.firebase_auth import exchange_firebase_token
+from app.features.accounts.lifecycle import delete_account, delete_firebase_user, delete_user_data
 from app.features.accounts.models import User
 from app.features.accounts.photo import (
     clear_photo,
@@ -179,6 +180,30 @@ def delete_me_photo(
     session.commit()
     session.refresh(user)
     return _user_payload(user)
+
+
+@router.delete("/account/data", status_code=204)
+def delete_my_data(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Delete what the user created for themselves; keep the account."""
+    delete_user_data(session, user.id)
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/account", status_code=204)
+def delete_my_account(
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Delete the user's rows, the user, then the Firebase user."""
+    uid = user.firebase_uid
+    delete_account(session, user)
+    session.commit()
+    delete_firebase_user(uid)
+    return Response(status_code=204)
 
 
 @router.post("/me/events")

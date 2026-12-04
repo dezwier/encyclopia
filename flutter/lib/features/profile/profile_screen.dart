@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/study_card.dart';
@@ -45,7 +46,7 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: () async {
-                      await auth.signOut();
+                      await context.read<AccountController>().signOut();
                       onClose();
                     },
                     icon: const Icon(Icons.logout, size: 20),
