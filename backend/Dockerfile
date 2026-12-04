@@ -1,6 +1,8 @@
 FROM python:3.12-slim
 
 WORKDIR /app
+# Fewer glibc malloc arenas: the threadpool otherwise keeps freed memory per thread.
+ENV MALLOC_ARENA_MAX=2
 COPY pyproject.toml .
 COPY app ./app
 COPY alembic ./alembic
