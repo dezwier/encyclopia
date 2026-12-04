@@ -50,7 +50,7 @@ def get_pack_image(
 def has_pack_image(row: KnowledgePackImage | None) -> bool:
     if row is None:
         return False
-    return bool(row.image_bytes) or bool(row.image_url)
+    return bool(row.image_url) or bool(row.image_bytes)
 
 
 def image_for_pack(session: Session, node_id: UUID, pack_index: int) -> dict:
@@ -78,7 +78,11 @@ def image_bytes_for_pack(
     variant: str = "full",
 ) -> tuple[bytes, str]:
     row = get_pack_image(session, node_id, pack_index)
-    if row is None or not row.image_bytes:
+    if row is None:
+        raise not_found("Atom image not found")
+    if variant == "thumb" and row.image_thumb_bytes:
+        return bytes(row.image_thumb_bytes), "image/jpeg"
+    if not row.image_bytes:
         raise not_found("Atom image not found")
     if variant == "thumb":
         if not row.image_thumb_bytes:

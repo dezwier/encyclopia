@@ -25,7 +25,7 @@ def thumb_path_for(node_id: UUID) -> str:
 
 
 def has_image(node: KnowledgeNode) -> bool:
-    return bool(node.image_bytes) or bool(node.image_url)
+    return bool(node.image_url) or bool(node.image_bytes)
 
 
 def image_for_node(session: Session, node_id: UUID) -> dict:
@@ -49,7 +49,11 @@ def image_bytes_for_node(
 ) -> tuple[bytes, str]:
     """Return (bytes, media_type). Persists a missing thumb derived from full when needed."""
     node = session.get(KnowledgeNode, node_id)
-    if node is None or not node.image_bytes:
+    if node is None:
+        raise not_found("Topic image not found")
+    if variant == "thumb" and node.image_thumb_bytes:
+        return bytes(node.image_thumb_bytes), "image/jpeg"
+    if not node.image_bytes:
         raise not_found("Topic image not found")
     if variant == "thumb":
         if not node.image_thumb_bytes:
