@@ -5,6 +5,8 @@ description = "Adaptive Mastery API"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",
+  # 1.46 breaks FastAPI 0.165's native telemetry (get_logger signature): /health 500s.
+  "opentelemetry-api<1.46",
   "uvicorn[standard]>=0.32",
   "python-multipart>=0.0.9",
   "sqlmodel>=0.0.22",
