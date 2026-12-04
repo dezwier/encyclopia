@@ -47,16 +47,26 @@ TILES = {
     (1, -2): ("parent", 0.0),
     (2, -2): ("related", 0.0),
     (2, -1): ("sibling", 0.0),
-    (2, 0): ("sibling", 0.0),
     (1, 1): ("child", 0.0),
     (0, 2): ("child", 0.0),
     (-1, 2): ("child", 0.0),
     (-2, 2): ("related", 0.0),
     (-2, 1): ("sibling", 0.0),
-    (-2, 0): ("sibling", 0.0),
     # extended tiles drifting outward, faded
     (1, -3): ("parent", 0.55),
-    (-1, 3): ("child", 0.55),
+    (-1, 3): ("child", 0.5),
+    (3, -1): ("sibling", 0.6),
+}
+
+# Inside the flower: the same graph again, smaller (a topic opening onto its own map).
+INNER_SCALE = 0.8
+INNER = {
+    (0, 0): "core",
+    (1, 0): "sibling",
+    (1, -1): "related",
+    (0, -1): "parent",
+    (-1, 0): "sibling",
+    (-1, 1): "child",
 }
 
 GAP = 0.09  # inset per tile, in lattice units
@@ -144,6 +154,11 @@ def shapes(theme):
         cx, cy = axial(q, r)
         items.append((rounded(hex_verts(cx, cy, 1 - GAP), CORNER), mix(pal[role], paper, fade)))
     items.append((rounded(inset(flower_outline(), GAP), CORNER * 1.4), pal["focus"]))
+    s = INNER_SCALE
+    for (q, r), role in INNER.items():
+        cx, cy = axial(q, r)
+        col = paper if role == "core" else mix(pal[role], pal["focus"], 0.15)
+        items.append((rounded(hex_verts(cx * s, cy * s, s * (1 - GAP * 1.8)), CORNER * s), col))
     return items
 
 
