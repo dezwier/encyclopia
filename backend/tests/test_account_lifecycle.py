@@ -1,5 +1,6 @@
 """Shared account spec: session exchange, delete data, delete account."""
 
+from lfd_account import Claims
 from sqlmodel import select
 
 from app.features.accounts.models import User
@@ -10,7 +11,13 @@ from app.features.user_events.models import UserTopicEvent
 
 def _firebase(monkeypatch, claims):
     monkeypatch.setattr(
-        "app.features.accounts.firebase_auth.verify_firebase_id_token", lambda token: claims
+        "app.features.accounts.firebase_auth.verify_firebase_id_token",
+        lambda token: Claims(
+            uid=claims["uid"],
+            email=(claims.get("email") or "").lower() or None,
+            email_verified=claims.get("email_verified", False),
+            name=claims.get("name"),
+        ),
     )
 
 

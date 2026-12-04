@@ -34,7 +34,7 @@ def delete_user_data(session: Session, user_id: UUID) -> None:
 
 
 def delete_account(session: Session, user: User) -> None:
-    """Delete the user's rows and the user; the caller then deletes the Firebase user."""
+    """Delete the user's rows and the user; the caller deletes the Firebase user first."""
     delete_user_data(session, user.id)
     # The idempotency key is per user; clearing it keeps the system-wide unique index valid.
     session.exec(
@@ -44,14 +44,3 @@ def delete_account(session: Session, user: User) -> None:
     )
     session.exec(update(LlmUsage).where(LlmUsage.user_id == user.id).values(user_id=None))
     session.delete(user)
-
-
-def delete_firebase_user(uid: str) -> None:
-    """Best effort: the app rows are already gone, so a failure is only logged."""
-    from app.features.accounts.firebase_auth import firebase_admin_auth
-
-    try:
-        firebase_admin_auth().delete_user(uid)
-    except Exception as exc:  # noqa: BLE001 - already-deleted users are fine too
-        if type(exc).__name__ != "UserNotFoundError":
-            logger.warning("Could not delete Firebase user %s: %s", uid, exc)

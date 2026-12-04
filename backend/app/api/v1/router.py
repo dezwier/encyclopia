@@ -11,8 +11,8 @@ from sqlmodel import Session
 from app.core.db import get_session
 from app.core.errors import AppError, forbidden, not_found
 from app.core.security import get_current_user
-from app.features.accounts.firebase_auth import exchange_firebase_token
-from app.features.accounts.lifecycle import delete_account, delete_firebase_user, delete_user_data
+from app.features.accounts.firebase_auth import delete_firebase_user, exchange_firebase_token
+from app.features.accounts.lifecycle import delete_account, delete_user_data
 from app.features.accounts.models import User
 from app.features.accounts.photo import (
     clear_photo,
@@ -198,11 +198,13 @@ def delete_my_account(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Delete the user's rows, the user, then the Firebase user."""
-    uid = user.firebase_uid
+    """Delete the Firebase user, then the user's rows and the user.
+
+    Firebase goes first (SPEC.md): if it fails, nothing is deleted.
+    """
+    delete_firebase_user(user.firebase_uid)
     delete_account(session, user)
     session.commit()
-    delete_firebase_user(uid)
     return Response(status_code=204)
 
 
