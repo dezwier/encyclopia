@@ -3,7 +3,7 @@ role-coloured neighbourhood (parents above, siblings at the sides, children
 below, related in ochre, extended tiles fading outward).
 
 Writes the PNGs in assets/branding/. Run from flutter/:
-    python3 tool/make_brand_icons.py [--site PATH]   # --site also writes a 256px dark mark
+    python3 tool/make_brand_icons.py [--site PATH]   # --site PATH also writes a 256px transparent dark mark
 Then: dart run flutter_launcher_icons && dart run flutter_native_splash:create
 """
 
@@ -187,15 +187,6 @@ def on_paper(mark, theme):
     return Image.alpha_composite(bg, mark)
 
 
-def squircle(img, radius_frac=0.225):
-    S = img.size[0] * SS
-    m = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * radius_frac), fill=255)
-    out = img.copy()
-    out.putalpha(m.resize(img.size, Image.LANCZOS))
-    return out
-
-
 def main():
     for theme, suffix in (("light", ""), ("dark", "_dark")):
         mark = render_mark(theme)
@@ -205,8 +196,8 @@ def main():
         render_mark(theme, extent=0.60).save(OUT / f"app_icon_fg{suffix}.png")
     if "--site" in sys.argv:
         dest = Path(sys.argv[sys.argv.index("--site") + 1])
-        icon = squircle(on_paper(render_mark("dark", extent=0.72), "dark"))
-        icon.resize((256, 256), Image.LANCZOS).save(dest)
+        mark = render_mark("dark", extent=0.96, shadow=False)
+        mark.resize((256, 256), Image.LANCZOS).save(dest)
         print("wrote", dest)
 
 
