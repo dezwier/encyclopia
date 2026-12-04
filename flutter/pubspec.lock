@@ -636,7 +636,7 @@ packages:
     description:
       path: "shared/account/flutter"
       ref: HEAD
-      resolved-ref: c1ba1a6b846d55981204ebf02e42dd79495286f3
+      resolved-ref: "115b1a9f9754f5479b67e06e0d122f4662e0c9ce"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
