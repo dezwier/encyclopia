@@ -52,10 +52,10 @@ def test_preferences_neighborhood_is_global(client, auth, user, session):
 
 
 def test_old_llm_provider_preference_is_dropped(client, auth, user, session):
-    user.preferences = {"llm_provider": "gemini"}
+    user.preferences = {"llm_provider": "legacy"}
     session.add(user)
     session.commit()
-    patched = client.patch("/api/v1/me/preferences", headers=auth, json={"llm_provider": "gemini"})
+    patched = client.patch("/api/v1/me/preferences", headers=auth, json={"llm_provider": "legacy"})
     assert patched.status_code == 200
     assert "llm_provider" not in patched.json()
     session.refresh(user)

@@ -1,7 +1,7 @@
 # Adaptive Mastery — implementation specification for Cursor
 
 **Status:** Build-ready product/engineering spec (v1.0)  
-**Target stack:** Flutter (iOS, Android, web), FastAPI (Python), PostgreSQL, Railway, Firebase Auth, existing Gemini/LLM integration  
+**Target stack:** Flutter (iOS, Android, web), FastAPI (Python), PostgreSQL, Railway, Firebase Auth, OpenAI through the shared `lfd-llm`  
 **Repo policy:** Create a **new standalone repository**, using existing projects as read-only implementation references. Do not alter Archipelago/Talivo, Mesozoica, or CycleTravels unless explicitly requested.  
 **Working name:** Adaptive Mastery (replace later).
 
@@ -53,7 +53,7 @@ Every graph change must have an explicit **mastery migration plan**, including a
 - **Database:** PostgreSQL on Railway, `UUID` primary keys where useful, JSONB for structured payloads, indexes for graph edges and review queues. Keep graph as SQL tables/recursive queries, not a separate graph DB at MVP scale.
 - **Async work:** dedicated Railway worker process and Postgres-backed jobs using `FOR UPDATE SKIP LOCKED`, lease expiry, attempts, status and idempotency; optionally swap to Redis-backed worker later. Do not run long LLM calls in request handlers.
 - **Authentication:** Firebase Auth in Flutter; verify Firebase ID tokens server-side and/or exchange for existing-style API JWT; authorize resource ownership on every endpoint. Preserve one consistent pattern; do not invent a second auth stack.
-- **LLM:** Gemini initially, behind a provider-neutral interface, using your existing request/JSON validation, retries, rate controls, structured output, usage metrics and redacted logging conventions.
+- **LLM:** OpenAI through the shared `lfd-llm`, using your existing request/JSON validation, retries, rate controls, structured output, usage metrics and redacted logging conventions.
 - **Deploy/observability:** Railway API + worker + PostgreSQL; health endpoints, structured logs, Sentry integration where available; staging environment; never expose API keys to Flutter.
 
 ### Reference-repo reuse audit (required before implementation)
@@ -66,14 +66,14 @@ These files/patterns were verified in connected GitHub repositories; local copie
 - `app/lib/src/core/api/api_client.dart` — bearer token transport, retries, centralized error handling.
 - `app/lib/src/features/shared/providers/auth_provider.dart`, `.../data/token_storage.dart` — Flutter session handling.
 - `api/app/services/auth_service/firebase.py` and `api/app/services/auth_service/` — Firebase ID-token validation, linking/login.
-- `api/app/services/llm_service.py` — Gemini JSON response handling, token usage and cost accounting.
+- `api/app/services/llm_service.py` — LLM JSON response handling, token usage and cost accounting.
 - `api/alembic/`, `api/.env.example` — migration and Railway-style configuration patterns.
 
 **Mesozoica (`dezwier/mesozoica`, local `git/mesozoica`):**
 
 - `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/CONTRACTS.md` — feature-first modular monolith boundaries.
 - `backend/app/features/accounts/infrastructure/firebase_auth.py` — token verification.
-- `backend/app/features/ingestion/infrastructure/llm/client.py` — Gemini transport and structured JSON generation.
+- `backend/app/features/ingestion/infrastructure/llm/client.py` — LLM transport and structured JSON generation.
 - `backend/app/features/game_config/models_revision.py`, `models_release.py` — immutable revision + active-release pointer/transactional publishing pattern. **Adapt the pattern, not the singleton model**: this app needs one active release per graph/workspace.
 - `backend/app/features/assistant/` — evidence-based AI Q&A boundary.
 - `flutter/lib/core/networking/api_client.dart` — authenticated requests and token refresh coordination.
@@ -108,7 +108,7 @@ FastAPI modular monolith
   ├─ platform               [LLM client, auth, jobs, audit, rate limits]
   └─ background_worker       [generation, validation, freshness, migrations]
             │
-PostgreSQL (versioned domain state + jobs + audit)   Gemini API / vetted sources
+PostgreSQL (versioned domain state + jobs + audit)   OpenAI API / vetted sources
 ```
 
 **Dependency direction:** HTTP routers → application/use cases → domain logic → persistence/provider ports. Source-fetching/LLM clients are infrastructure adapters. Keep pure mastery, planner, and migration logic testable without an LLM or database. Database transactions wrap graph publication and state migrations, not external LLM calls.
@@ -454,7 +454,7 @@ Create typed tasks behind one `LLMProvider` protocol:
 - `grade_open_answer(activity, rubric, answer)` → `GradingDTO`
 - `propose_objective_mapping(before, after, evidence_metadata)` → `ObjectiveMappingDTO`
 
-Each task has prompt template version, JSON schema, max input/output tokens, timeout, retry policy, model choice, cost logging and rate limit. Use Gemini from reference repos first; choose models via environment variables. **Do not expose AI model selection in normal UI**. Use deterministic controls for graph cycles, ownership, objective IDs, invalidation and scheduler changes. Never trust LLM-proposed IDs as authoritative: server assigns IDs/validates refs.
+Each task has prompt template version, JSON schema, max input/output tokens, timeout, retry policy, model choice, cost logging and rate limit. Use the shared `lfd-llm` (OpenAI); choose models via environment variables. **Do not expose AI model selection in normal UI**. Use deterministic controls for graph cycles, ownership, objective IDs, invalidation and scheduler changes. Never trust LLM-proposed IDs as authoritative: server assigns IDs/validates refs.
 
 **Source requirements:** persist URLs/title/retrieval time/hash/trust class for AI-generated factual lessons and graph changes. Distinguish `verified`, `source_pending`, `user_custom`, and `disputed`. Curated authoritative sources are preferred for core factual content. If retrieval fails, fail closed on publishing high-impact updates; ordinary learning content can show an explicit uncertainty label and request validation. Don't claim that a plausible LLM answer is independently verified.
 
@@ -522,9 +522,8 @@ ENVIRONMENT=development
 DATABASE_URL=postgresql://...
 SECRET_KEY=...
 FIREBASE_SERVICE_ACCOUNT_JSON=...
-GOOGLE_GEMINI_API_KEY=...
-GEMINI_MODEL=...
-GEMINI_TEMPERATURE=0.0
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-5-mini
 CORS_ORIGINS=http://localhost:8080
 SENTRY_DSN=
 LLM_DAILY_TOKENS_USER_LIMIT=...
