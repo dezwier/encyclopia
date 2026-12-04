@@ -1,5 +1,5 @@
-"""Render the Encyclopia brand mark: the knowledge-graph focus flower with its
-role-coloured neighbourhood (parents above, siblings at the sides, children
+"""Render the Encyclopia brand mark: a focus tile with its role-coloured
+knowledge-graph neighbourhood (parents above, siblings at the sides, children
 below, related in ochre, extended tiles fading outward).
 
 Writes the PNGs in assets/branding/. Run from flutter/:
@@ -38,35 +38,26 @@ ROLES = {
     },
 }
 
-# Flat-top axial cells (q, r) -> (role, fade toward paper 0..1).
-FLOWER = [(0, 0), (1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]
+# Flat-top axial cells (q, r) -> (role, fade toward paper 0..1): the focus tile, its
+# neighbours in full colour, then an uneven outer ring fading out.
 TILES = {
-    # ring 2 around the flower
-    (-1, -1): ("parent", 0.0),
-    (0, -2): ("parent", 0.0),
-    (1, -2): ("parent", 0.0),
-    (2, -2): ("related", 0.0),
-    (2, -1): ("sibling", 0.0),
-    (1, 1): ("child", 0.0),
-    (0, 2): ("child", 0.0),
-    (-1, 2): ("child", 0.0),
-    (-2, 2): ("related", 0.0),
-    (-2, 1): ("sibling", 0.0),
-    # extended tiles drifting outward, faded
-    (1, -3): ("parent", 0.55),
-    (-1, 3): ("child", 0.5),
-    (3, -1): ("sibling", 0.6),
-}
-
-# Inside the flower: the same graph again, smaller (a topic opening onto its own map).
-INNER_SCALE = 0.8
-INNER = {
-    (0, 0): "core",
-    (1, 0): "sibling",
-    (1, -1): "related",
-    (0, -1): "parent",
-    (-1, 0): "sibling",
-    (-1, 1): "child",
+    (0, 0): ("focus", 0.0),
+    (0, -1): ("parent", 0.0),
+    (1, -1): ("parent", 0.0),
+    (1, 0): ("sibling", 0.0),
+    (0, 1): ("child", 0.0),
+    (-1, 1): ("child", 0.0),
+    (-1, 0): ("sibling", 0.0),
+    (-1, -1): ("parent", 0.4),
+    (0, -2): ("parent", 0.4),
+    (2, -1): ("related", 0.0),
+    (2, -2): ("parent", 0.55),
+    (1, 1): ("child", 0.4),
+    (-2, 1): ("related", 0.0),
+    (-1, 2): ("child", 0.45),
+    (1, -3): ("parent", 0.7),
+    (3, -1): ("sibling", 0.65),
+    (-2, 3): ("child", 0.7),
 }
 
 GAP = 0.09  # inset per tile, in lattice units
@@ -101,47 +92,6 @@ def rounded(verts, corner, steps=10):
     return pts
 
 
-def flower_outline():
-    """Outer boundary of the 7-hex flower (18 vertices), unit lattice, CCW order."""
-    verts = []
-    # walk the six outer cells; each contributes three consecutive outer vertices
-    for k in range(6):
-        ang = math.radians(30 + 60 * k)
-        cx, cy = SQ3 * math.cos(ang), SQ3 * math.sin(ang)
-        for j in (-1, 0, 1):
-            a = math.radians(60 * k + 60 * j)
-            verts.append((cx + math.cos(a), cy + math.sin(a)))
-    # verts above repeat shared corners; keep the 18 distinct ones in order
-    out = []
-    for v in verts:
-        if not out or math.hypot(v[0] - out[-1][0], v[1] - out[-1][1]) > 1e-6:
-            out.append(v)
-    if math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) < 1e-6:
-        out.pop()
-    return out
-
-
-def inset(poly, d):
-    """Offset a simple polygon inward by d (lines shifted, consecutive ones intersected)."""
-    n = len(poly)
-    area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
-    sgn = 1 if area > 0 else -1
-    lines = []
-    for i in range(n):
-        (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % n]
-        dx, dy = x2 - x1, y2 - y1
-        L = math.hypot(dx, dy)
-        nx, ny = -dy / L * sgn, dx / L * sgn  # inward normal
-        lines.append(((x1 + nx * d, y1 + ny * d), (dx, dy)))
-    out = []
-    for i in range(n):
-        (p, u), (q, v) = lines[i - 1], lines[i]
-        den = u[0] * v[1] - u[1] * v[0]
-        t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
-        out.append((p[0] + u[0] * t, p[1] + u[1] * t))
-    return out
-
-
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -153,12 +103,6 @@ def shapes(theme):
     for (q, r), (role, fade) in TILES.items():
         cx, cy = axial(q, r)
         items.append((rounded(hex_verts(cx, cy, 1 - GAP), CORNER), mix(pal[role], paper, fade)))
-    items.append((rounded(inset(flower_outline(), GAP), CORNER * 1.4), pal["focus"]))
-    s = INNER_SCALE
-    for (q, r), role in INNER.items():
-        cx, cy = axial(q, r)
-        col = paper if role == "core" else mix(pal[role], pal["focus"], 0.15)
-        items.append((rounded(hex_verts(cx * s, cy * s, s * (1 - GAP * 1.8)), CORNER * s), col))
     return items
 
 
