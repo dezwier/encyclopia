@@ -5,43 +5,40 @@ import 'package:adaptive_mastery/core/networking/token_storage.dart';
 import 'package:adaptive_mastery/core/widgets/pulse_placeholder.dart';
 import 'package:adaptive_mastery/core/widgets/study_card.dart';
 import 'package:adaptive_mastery/features/auth/auth_controller.dart';
-import 'package:adaptive_mastery/features/auth/auth_gateway.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/graph_controller.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/layout/graph_layout.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/ui/learn_sheet.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/ui/learning_track_sheet.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/ui/turnable_y_axis_card.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_account/lfd_account.dart';
+import 'package:mocktail/mocktail.dart';
 
-class _Gateway implements AuthGateway {
-  @override
-  Future<String?> idToken({bool forceRefresh = false}) async => 'id-token';
+class _FirebaseAuth extends Mock implements FirebaseAuth {}
 
-  @override
-  Future<void> signIn(String email, String password) async {}
-
-  @override
-  Future<void> signOut() async {}
-
-  @override
-  Future<void> updateEmail(String email) async {}
-
-  @override
-  Future<void> updatePassword(String newPassword) async {}
-
-  @override
-  Future<void> reauthenticate({required String email, required String password}) async {}
+/// An AccountController over a signed-out Firebase; widget tests never reach Firebase.
+AccountController _account(AuthController auth) {
+  final firebase = _FirebaseAuth();
+  when(() => firebase.userChanges()).thenAnswer((_) => const Stream.empty());
+  when(() => firebase.currentUser).thenReturn(null);
+  return AccountController(
+    backend: auth,
+    auth: firebase,
+    methods: {SignInMethod.password, SignInMethod.google},
+  );
 }
 
 void main() {
   testWidgets('signed out users see sign in', (tester) async {
     final tokens = MemoryTokenStore();
     final api = ApiClient(baseUrl: 'http://localhost', tokens: tokens);
-    final auth = AuthController(api: api, gateway: _Gateway());
+    final auth = AuthController(api: api);
     await tester.pumpWidget(
       AdaptiveMasteryApp(
         auth: auth,
+        account: _account(auth),
         graph: GraphController(),
         splashHold: Duration.zero,
         showBrandedSplash: false,
@@ -1089,7 +1086,6 @@ Map<String, dynamic> _saurischia() {
 AuthController _signedIn() {
   final auth = AuthController(
     api: ApiClient(baseUrl: 'http://localhost', tokens: MemoryTokenStore()),
-    gateway: _Gateway(),
   );
   auth.user = UserProfile(id: '1', displayName: 'Ada', timezone: 'UTC');
   return auth;
@@ -1098,6 +1094,7 @@ AuthController _signedIn() {
 Widget _app(AuthController auth, GraphController graph) {
   return AdaptiveMasteryApp(
     auth: auth,
+    account: _account(auth),
     graph: graph,
     splashHold: Duration.zero,
     showBrandedSplash: false,

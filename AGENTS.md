@@ -26,3 +26,7 @@ backend/app/features/knowledge_graph/
 ```
 
 New UI goes under `ui/`, not into `graph_screen.dart`. Prefer the `learn_sheet` pattern (small public API + Provider). Exempt Alembic migrations and generated code.
+
+## Account
+
+Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase linking, password, email) comes from the `lfd_account` package; `AuthController` is its `AccountBackend`. Change behaviour in the spec and package first, not here.

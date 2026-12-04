@@ -30,10 +30,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
   late final TabController _tabs;
   final _username = TextEditingController();
   final _fullName = TextEditingController();
-  final _email = TextEditingController();
-  final _currentPassword = TextEditingController();
-  final _newPassword = TextEditingController();
-  final _confirmPassword = TextEditingController();
   String? _photoUrl;
   var _saving = false;
   var _photoBusy = false;
@@ -51,7 +47,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
     final user = context.read<AuthController>().user;
     _username.text = user?.username ?? '';
     _fullName.text = user?.fullName ?? user?.displayName ?? '';
-    _email.text = user?.email ?? '';
     _photoUrl = user?.photoUrl;
   }
 
@@ -60,14 +55,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
     _tabs.dispose();
     _username.dispose();
     _fullName.dispose();
-    _email.dispose();
-    _currentPassword.dispose();
-    _newPassword.dispose();
-    _confirmPassword.dispose();
     super.dispose();
   }
 
-  bool get _showSave => _tabIndex == 1 || _tabIndex == 2;
+  // The Account tab saves each change with its own button.
+  bool get _showSave => _tabIndex == 1;
 
   Future<void> _save() async {
     final auth = context.read<AuthController>();
@@ -78,27 +70,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
       _error = null;
     });
     try {
-      if (_tabIndex == 1) {
-        await auth.updateProfile(
-          username: _username.text.trim(),
-          fullName: _fullName.text.trim(),
-        );
-      } else if (_tabIndex == 2) {
-        final next = _newPassword.text;
-        final confirm = _confirmPassword.text;
-        if (next.isNotEmpty && next != confirm) {
-          throw StateError('New passwords do not match');
-        }
-        await auth.updateAccount(
-          email: _email.text.trim(),
-          currentPassword: _currentPassword.text,
-          newPassword: next.isEmpty ? null : next,
-        );
-        _currentPassword.clear();
-        _newPassword.clear();
-        _confirmPassword.clear();
-        await auth.loadMe();
-      }
+      await auth.updateProfile(
+        username: _username.text.trim(),
+        fullName: _fullName.text.trim(),
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (exc) {
       setState(() => _error = exc.toString());
@@ -209,12 +184,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
                     onPickPhoto: () => unawaited(_pickPhoto()),
                     onClearPhoto: () => unawaited(_clearPhoto()),
                   ),
-                SettingsAccountTab(
-                  emailController: _email,
-                  currentPasswordController: _currentPassword,
-                  newPasswordController: _newPassword,
-                  confirmPasswordController: _confirmPassword,
-                ),
+                if (user == null)
+                  const Center(child: Text('Sign in to manage your account'))
+                else
+                  const SettingsAccountTab(),
               ],
             ),
           ),

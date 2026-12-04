@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import 'core/router/app_router.dart';
@@ -15,6 +16,7 @@ class AdaptiveMasteryApp extends StatefulWidget {
   const AdaptiveMasteryApp({
     super.key,
     required this.auth,
+    required this.account,
     required this.graph,
     this.initialThemeMode,
     this.splashHold = const Duration(milliseconds: 650),
@@ -22,6 +24,7 @@ class AdaptiveMasteryApp extends StatefulWidget {
   });
 
   final AuthController auth;
+  final AccountController account;
   final GraphController graph;
   final ThemeMode? initialThemeMode;
   final Duration splashHold;
@@ -112,6 +115,7 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: widget.auth),
+        ChangeNotifierProvider.value(value: widget.account),
         ChangeNotifierProvider.value(value: themes),
         ChangeNotifierProvider.value(value: widget.graph),
       ],
