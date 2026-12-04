@@ -5,6 +5,17 @@ def test_health(client):
     assert client.get("/health").json()["status"] == "ok"
 
 
+def test_app_version_blocks_nothing_by_default(client):
+    assert client.get("/api/v1/config/app-version").json() == {"min_app_version": ""}
+
+
+def test_app_version_from_env(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "min_app_version", "1.2.0")
+    assert client.get("/api/v1/config/app-version").json() == {"min_app_version": "1.2.0"}
+
+
 def test_me_and_firebase_exchange(client, monkeypatch):
     monkeypatch.setattr(
         "app.features.accounts.firebase_auth.verify_firebase_id_token",
