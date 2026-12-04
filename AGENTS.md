@@ -30,3 +30,7 @@ New UI goes under `ui/`, not into `graph_screen.dart`. Prefer the `learn_sheet` 
 ## Account
 
 Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase linking, password, email) comes from the `lfd_account` package; `AuthController` is its `AccountBackend`. Change behaviour in the spec and package first, not here.
+
+## Release
+
+`make phone` puts a release build on the connected phone; `make ios` and `make android` build for the stores. All three run the shared script in learnfromdata (`shared/release/`, see its README), which needs this repo checked out next to `learnfromdata`. Encyclopia has no build-time keys; if it gets one, put it in `flutter/.dart_defines.json` (gitignored) and list it in a committed `flutter/.dart_defines.json.example`. Don't add per-app build or run scripts.
