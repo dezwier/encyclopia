@@ -60,7 +60,6 @@ class GraphController extends ChangeNotifier {
   final Map<String, String> _focusTitles = {};
   static const int maxFocusTrail = 10;
   NeighborhoodPrefs prefs = const NeighborhoodPrefs();
-  String llmProvider = LlmProviderPref.openai;
   final List<TrackedJob> trackedJobs = [];
   /// Set when an expand job succeeds; UI consumes then [clearLastCompleted].
   String? lastCompletedNodeId;
@@ -884,26 +883,8 @@ class GraphController extends ChangeNotifier {
     }
   }
 
-  Future<void> saveLlmProvider(String next) async {
-    final provider = LlmProviderPref.normalize(next);
-    llmProvider = provider;
-    notifyListeners();
-    try {
-      final raw = await _patch('/me/preferences', body: {
-        'llm_provider': provider,
-      });
-      _applyPreferencesPayload(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-    }
-  }
-
   void _applyPreferencesPayload(Map<String, dynamic> raw) {
     prefs = const NeighborhoodPrefs();
-    if (raw.containsKey('llm_provider')) {
-      llmProvider = LlmProviderPref.normalize(raw['llm_provider']);
-    }
     notifyListeners();
   }
 

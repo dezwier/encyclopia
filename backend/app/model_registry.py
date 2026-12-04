@@ -12,7 +12,6 @@ from app.features.node_image.pack_models import KnowledgePackImage
 from app.features.platform.models import (
     GenerationJob,
     GenerationJobWatcher,
-    LlmUsage,
     WorkerHeartbeat,
 )
 from app.features.ranking.models import CronRun, RankingConfig
@@ -25,7 +24,6 @@ def register_models() -> None:
         User,
         GenerationJob,
         GenerationJobWatcher,
-        LlmUsage,
         WorkerHeartbeat,
         KnowledgeNode,
         KnowledgeEdge,

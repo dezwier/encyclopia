@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import json
-import re
 from typing import Protocol
 from uuid import UUID
 
-from app.core.config import get_settings
 from app.features.knowledge_graph.identity import canonical_key_for
-from app.features.platform.llm_usage_pricing import usage_from_tokens
 
 PROMPT_NEIGHBORHOOD = "neighborhood_v6"
 PROMPT_SAMENESS = "sameness_v3"
@@ -25,13 +22,6 @@ class NeighborhoodLLM(Protocol):
     def match_topics(self, candidates: list[dict]) -> tuple[dict, dict]: ...
 
 
-def _usage(model: str, input_tokens: int = 12, output_tokens: int = 24) -> dict:
-    return usage_from_tokens(
-        model,
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
-        source="synthetic",
-    )
 
 
 def _topic(name: str, description: str) -> dict:
@@ -193,113 +183,17 @@ def _normalize_neighborhood(raw: dict, counts: dict[str, int]) -> dict:
     return result
 
 
-def _strip_fences(text: str) -> str:
-    stripped = text.strip()
-    if stripped.startswith("```"):
-        stripped = re.sub(r"^```(?:json)?", "", stripped).strip()
-        stripped = re.sub(r"```$", "", stripped).strip()
-    return stripped
-
-
-def _loads_json_object(text: str) -> dict:
-    """Parse a JSON object, tolerating fences or leading/trailing chatter."""
-    stripped = _strip_fences(text)
-    try:
-        parsed = json.loads(stripped)
-    except json.JSONDecodeError:
-        start = stripped.find("{")
-        end = stripped.rfind("}")
-        if start < 0 or end <= start:
-            raise
-        parsed = json.loads(stripped[start : end + 1])
-    if not isinstance(parsed, dict):
-        raise ValueError("LLM JSON root must be an object")
-    return parsed
-
-
-def _parse_gemini_payload(payload: dict) -> dict:
-    candidates = payload.get("candidates") or []
-    if not candidates:
-        prompt_feedback = payload.get("promptFeedback") or {}
-        raise ValueError(f"Gemini returned no candidates ({prompt_feedback})")
-    candidate = candidates[0] if isinstance(candidates[0], dict) else {}
-    finish = str(candidate.get("finishReason") or "")
-    if finish in {"SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT"}:
-        raise ValueError(f"Gemini blocked the response ({finish})")
-    parts = ((candidate.get("content") or {}).get("parts")) or []
-    chunks = [str(part.get("text") or "") for part in parts if isinstance(part, dict)]
-    text = "".join(chunks).strip()
-    if not text:
-        raise ValueError(f"Gemini returned empty text (finish={finish or 'unknown'})")
-    try:
-        return _loads_json_object(text)
-    except json.JSONDecodeError as exc:
-        preview = re.sub(r"\s+", " ", text)[:180]
-        raise ValueError(f"Invalid JSON from Gemini: {exc.msg}; preview={preview!r}") from exc
-
-
-def _parse_openai_payload(payload: dict) -> dict:
-    choices = payload.get("choices") or []
-    if not choices:
-        raise ValueError("OpenAI returned no choices")
-    choice = choices[0] if isinstance(choices[0], dict) else {}
-    finish = str(choice.get("finish_reason") or "")
-    if finish == "content_filter":
-        raise ValueError("OpenAI blocked the response (content_filter)")
-    message = choice.get("message") if isinstance(choice.get("message"), dict) else {}
-    text = str(message.get("content") or "").strip()
-    if not text:
-        raise ValueError(f"OpenAI returned empty text (finish={finish or 'unknown'})")
-    try:
-        return _loads_json_object(text)
-    except json.JSONDecodeError as exc:
-        preview = re.sub(r"\s+", " ", text)[:180]
-        raise ValueError(f"Invalid JSON from OpenAI: {exc.msg}; preview={preview!r}") from exc
-
-
-def normalize_llm_provider(value: object | None) -> str | None:
-    """Map UI/env aliases to gemini | openai | fake, or None if unset/invalid."""
-    if value is None:
-        return None
-    choice = str(value).strip().lower()
-    if not choice:
-        return None
-    if choice in {"openai", "gpt", "chatgpt"}:
-        return "openai"
-    if choice in {"gemini", "google"}:
-        return "gemini"
-    if choice == "fake":
-        return "fake"
-    return None
-
-
-def resolve_llm_provider(preferred: object | None = None) -> str:
-    """Resolve provider: explicit preference → env default → openai."""
-    settings = get_settings()
-    if settings.environment == "test":
-        return "fake"
-    for candidate in (preferred, settings.llm_provider, "openai"):
-        normalized = normalize_llm_provider(candidate)
-        if normalized:
-            return normalized
-    return "openai"
-
-
-
-
-def get_neighborhood_llm(provider: str | None = None) -> NeighborhoodLLM:
+def get_neighborhood_llm(*, user_id: UUID | None = None) -> NeighborhoodLLM:
+    """OpenAI (fakes in tests)."""
+    from app.features.platform.llm import use_fakes
     from app.features.platform.neighborhood_llm.providers import (
         FakeNeighborhoodLLM,
-        GeminiNeighborhoodLLM,
         OpenAINeighborhoodLLM,
     )
 
-    choice = resolve_llm_provider(provider)
-    if choice == "fake":
-        return FakeNeighborhoodLLM()
-    if choice == "openai":
-        return OpenAINeighborhoodLLM()
-    return GeminiNeighborhoodLLM()
+    if use_fakes():
+        return FakeNeighborhoodLLM(user_id=user_id)
+    return OpenAINeighborhoodLLM(user_id=user_id)
 
 
 def parse_uuid(value: object) -> UUID | None:

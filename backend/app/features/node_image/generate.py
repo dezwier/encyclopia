@@ -10,7 +10,7 @@ from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.service import store_generated_image
 from app.features.platform.image_llm import get_image_llm
 from app.features.platform.jobs import renew_lease
-from app.features.platform.llm import assert_user_quota, bind_usage_sink, maybe_record_usage
+from app.features.platform.llm import assert_user_quota
 from app.features.platform.models import GenerationJob, GenerationJobWatcher
 from app.features.platform.neighborhood_llm import parse_uuid
 
@@ -37,18 +37,12 @@ def generate_image(session: Session, job: GenerationJob) -> dict:
     if node is None:
         raise AppError("NOT_FOUND", "Topic not found", 404, {"terminal": True})
 
-    from app.features.accounts.models import User
-    from app.features.knowledge_graph.preferences import preferred_llm_provider
-
-    user = session.get(User, user_id)
-    llm = get_image_llm(preferred_llm_provider(user))
-    setattr(llm, "heartbeat", lambda: renew_lease(session, job))
-    bind_usage_sink(llm, session, user_id=user_id, job_id=job.id, task="image")
+    llm = get_image_llm(user_id=user_id)
+    llm.heartbeat = lambda: renew_lease(session, job)
     set_progress(session, job, stage="generate", message="Creating topic image…", fraction=0.4)
     assert_user_quota(session, user_id)
-    png, usage = llm.generate_image(node.name, node.description)
+    png, _usage = llm.generate_image(node.name, node.description)
     renew_lease(session, job)
-    maybe_record_usage(session, llm, user_id=user_id, job_id=job.id, task="image", usage=usage)
     session.commit()
     assert_user_quota(session, user_id)
 

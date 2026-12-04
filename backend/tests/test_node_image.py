@@ -5,8 +5,8 @@ from sqlmodel import func, select
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.image_llm import build_topic_image_prompt, get_image_llm
 from app.features.platform.jobs import claim_next
-from app.features.platform.llm_usage_pricing import image_cost_usd
-from app.features.platform.models import GenerationJob, LlmUsage
+from app.features.platform.llm import get_llm
+from app.features.platform.models import GenerationJob
 from app.workers.handlers import handle
 
 
@@ -75,9 +75,8 @@ def test_image_generate_persists_png_and_usage(client, auth, session):
     assert focus["image_url"] == f"/knowledge/nodes/{node.id}/image/file"
     assert focus["image_thumb_url"] == f"/knowledge/nodes/{node.id}/image/file?variant=thumb"
 
-    usage = session.exec(select(LlmUsage).where(LlmUsage.task == "image")).all()
-    assert len(usage) == 1
-    assert usage[0].provider == "fake"
+    usage = get_llm().store.daily(1)
+    assert [(row["feature"], row["model"], row["images"]) for row in usage] == [("image", "fake", 1)]
 
 
 def test_image_generate_skips_when_present_unless_regenerate(client, auth, session):
@@ -137,6 +136,4 @@ def test_image_prompt_and_costs():
     assert "TEXT-FREE" in prompt
     assert "zero writing" in prompt
     assert "never letter it into the image" in prompt
-    assert image_cost_usd("gemini-3.1-flash-lite-image") == 0.034
-    assert image_cost_usd("gpt-image-2.5-flare", quality="low") == 0.04
-    assert get_image_llm("fake").name == "fake"
+    assert get_image_llm().name == "fake"  # tests never call OpenAI

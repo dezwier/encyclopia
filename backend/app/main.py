@@ -42,6 +42,12 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(router, prefix=settings.api_v1_prefix)
+    # Daily LLM usage for the learnfromdata platform's charts (LFD_USAGE_KEY).
+    from lfd_llm.router import usage_router
+
+    from app.features.platform.llm import get_llm
+
+    app.include_router(usage_router(get_llm().store, app="encyclopia"), prefix=settings.api_v1_prefix)
     return app
 
 

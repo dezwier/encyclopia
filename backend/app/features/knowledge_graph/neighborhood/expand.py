@@ -30,7 +30,7 @@ from app.features.knowledge_graph.node_models import (
     KnowledgeRequestNode,
 )
 from app.features.platform.jobs import renew_lease
-from app.features.platform.llm import assert_user_quota, bind_usage_sink, maybe_record_usage
+from app.features.platform.llm import assert_user_quota
 from app.features.platform.models import GenerationJob
 from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
 
@@ -52,8 +52,7 @@ def expand_neighborhood(session: Session, job: GenerationJob) -> dict:
 
         raise AppError("VALIDATION_ERROR", "Job is missing a user", 422)
     assert_user_quota(session, user_id)
-    from app.features.accounts.models import User
-    from app.features.knowledge_graph.preferences import min_per_bucket, preferred_llm_provider
+    from app.features.knowledge_graph.preferences import min_per_bucket
 
     total = int(payload.get("total") or 16)
     if total <= 0:
@@ -83,12 +82,10 @@ def expand_neighborhood(session: Session, job: GenerationJob) -> dict:
     session.commit()
     renew_lease(session, job)
 
-    user = session.get(User, user_id)
     from app.features.knowledge_graph import neighborhood as _neighborhood
-    llm = _neighborhood.get_neighborhood_llm(preferred_llm_provider(user))
-    # Keep the lease alive across provider attempt timeouts (each can take ~60s).
-    setattr(llm, "heartbeat", lambda: renew_lease(session, job))
-    bind_usage_sink(llm, session, user_id=user_id, job_id=job.id, task="neighborhood")
+    llm = _neighborhood.get_neighborhood_llm(user_id=user_id)
+    # Keep the lease alive across slow provider calls.
+    llm.heartbeat = lambda: renew_lease(session, job)
 
     # Consolidate may have deleted focus_id; fall back to topic lookup for the keeper.
     focus = session.get(KnowledgeNode, focus_id) if focus_id is not None else None
@@ -155,11 +152,8 @@ def expand_neighborhood(session: Session, job: GenerationJob) -> dict:
 
     set_progress(session, job, stage="generate", message="Asking the model for related topics…", fraction=0.15)
     assert_user_quota(session, user_id)
-    neighborhood, usage = llm.generate_neighborhood(focus.name if not topic else topic, gen_counts)
+    neighborhood, _usage = llm.generate_neighborhood(focus.name if not topic else topic, gen_counts)
     renew_lease(session, job)
-    maybe_record_usage(
-        session, llm, user_id=user_id, job_id=job.id, task="neighborhood", usage=usage
-    )
     session.commit()
     assert_user_quota(session, user_id)
 
