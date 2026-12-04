@@ -1,4 +1,4 @@
-from app.features.accounts.firebase_auth import verify_firebase_id_token
+from lfd_account import Claims
 
 
 def test_health(client):
@@ -8,9 +8,8 @@ def test_health(client):
 def test_me_and_firebase_exchange(client, monkeypatch):
     monkeypatch.setattr(
         "app.features.accounts.firebase_auth.verify_firebase_id_token",
-        lambda token: {"uid": "firebase-1", "email": "ada@example.com", "name": "Ada"},
+        lambda token: Claims(uid="firebase-1", email="ada@example.com", email_verified=False, name="Ada"),
     )
-    _ = verify_firebase_id_token
     response = client.post("/api/v1/auth/firebase", json={"id_token": "token"})
     assert response.status_code == 200
     token = response.json()["access_token"]

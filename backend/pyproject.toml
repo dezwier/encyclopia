@@ -14,7 +14,7 @@ dependencies = [
   "pydantic-settings>=2.6",
   "pyjwt>=2.10",
   "httpx>=0.27",
-  "firebase-admin>=6.6",
+  "lfd-account @ https://github.com/dezwier/learnfromdata/archive/6e334de2f1ce3792674b98a0bbf4b24352f34fd1.tar.gz#subdirectory=shared/account/python",
   "sentry-sdk>=2.18",
   "pillow>=10.4",
 ]
