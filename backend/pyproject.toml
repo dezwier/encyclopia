@@ -21,6 +21,7 @@ dependencies = [
   "lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a3829d9e003f7a24661b0a5ded.tar.gz#subdirectory=shared/errors/python",
   "lfd-media @ https://github.com/dezwier/learnfromdata/archive/4070e6f3a77cb8859393e2b439f59c6f2e95b160.tar.gz#subdirectory=shared/media/python",
   "pillow>=10.4",
+  "lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/20f07c93bb63fe03a499b7e46c4e924ec2633279.tar.gz#subdirectory=shared/jobs/python",
 ]
 
 [project.optional-dependencies]
@@ -47,3 +48,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["cron/*.yaml"]

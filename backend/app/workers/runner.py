@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-import time
 
+from lfd_jobs import run_worker
 from sqlmodel import Session
 
 from app.core.config import get_settings
@@ -54,11 +54,6 @@ def beat() -> None:
 
 
 def run_forever() -> None:
-    settings = get_settings()
+    """One job at a time; scale with Railway worker replicas. Stops cleanly on deploys."""
     logging.basicConfig(level=logging.INFO)
-    # One claim per loop; scale parallelism with Railway worker replicas.
-    _ = settings.job_worker_concurrency
-    while True:
-        beat()
-        if not run_once():
-            time.sleep(settings.job_idle_seconds)
+    run_worker([run_once], heartbeat=beat, idle_seconds=get_settings().job_idle_seconds, name="encyclopia-worker")

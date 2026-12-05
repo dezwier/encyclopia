@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     # All of Encyclopia stops calling OpenAI for the rest of the UTC day at this spend.
     llm_daily_limit_usd: float = 3.0
     graph_expansion_max_nodes: int = 80
-    job_worker_concurrency: int = 2
     # Long enough for LLM timeouts + consolidate/merge; progress also renews the lease.
     job_lease_seconds: int = 600
     job_max_attempts: int = 3

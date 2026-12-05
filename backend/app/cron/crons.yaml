@@ -1,0 +1,10 @@
+# Scheduled jobs (UTC), run by `python -m app.cron` on the Railway cron service.
+# A job runs once per scheduled time, also when the container starts late
+# (see learnfromdata shared/jobs/SPEC.md). Run one by hand: python -m app.cron --job ID
+
+jobs:
+  # Pick the top neighbor and learn jobs by ranking and put them on the worker queue.
+  - id: ranking_daily
+    enabled: true
+    schedule: "0 6 * * *"
+    params: {}
