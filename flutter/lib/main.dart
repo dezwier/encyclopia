@@ -14,8 +14,9 @@ import 'core/theme/theme_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/knowledge_graph/graph_controller.dart';
 
-/// Crash reporting (shared lfd_errors): the Encyclopia Sentry project. Empty = off.
-const _sentryDsn = '';
+/// Crash reporting (shared lfd_errors): the encyclopia-flutter Sentry project.
+const _sentryDsn =
+    'https://e1b8ec8934eb2c12fac0d9f529408620@o4510934646587392.ingest.de.sentry.io/4512547643654224';
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
