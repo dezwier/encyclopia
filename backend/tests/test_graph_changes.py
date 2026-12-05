@@ -3,7 +3,6 @@ from datetime import timedelta
 from sqlmodel import Session as DBSession
 
 from app.core.db import engine
-from app.core.logging import setup_sentry
 from app.core.time import utcnow
 from app.features.platform.jobs import claim_next, enqueue, retry_later
 
@@ -17,10 +16,6 @@ def test_job_claim_skip_locked(session, user):
         claimed_b = claim_next(second)
         assert claimed_a is not None and claimed_b is not None
         assert claimed_a[0].id != claimed_b[0].id
-
-
-def test_sentry_stays_off_without_dsn():
-    assert setup_sentry("") is False
 
 
 def test_expired_lease_is_reclaimed_and_backoff_hides_the_retry(session, user):

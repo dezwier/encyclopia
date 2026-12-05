@@ -30,11 +30,3 @@ def configure_logging() -> None:
     root.handlers = [handler]
     root._adaptive_mastery_configured = True  # type: ignore[attr-defined]
 
-
-def setup_sentry(dsn: str) -> bool:
-    if not dsn:
-        return False
-    import sentry_sdk
-
-    sentry_sdk.init(dsn=dsn, traces_sample_rate=0.0, send_default_pii=False)
-    return True

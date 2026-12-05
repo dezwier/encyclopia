@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
+import 'package:lfd_errors/lfd_errors.dart';
 
 import 'app.dart';
 import 'core/config.dart';
@@ -12,6 +13,9 @@ import 'core/networking/token_storage.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/knowledge_graph/graph_controller.dart';
+
+/// Crash reporting (shared lfd_errors): the Encyclopia Sentry project. Empty = off.
+const _sentryDsn = '';
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +46,7 @@ Future<void> main() async {
     appStoreUrl: null,
   )..start();
 
-  runApp(
+  await LfdErrors.run(
     AdaptiveMasteryApp(
       auth: auth,
       account: account,
@@ -50,5 +54,6 @@ Future<void> main() async {
       initialThemeMode: initialTheme,
       appUpdate: appUpdate,
     ),
+    dsn: _sentryDsn,
   );
 }

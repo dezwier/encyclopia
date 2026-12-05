@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import lfd_errors
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import router
 from app.core.config import get_settings
 from app.core.errors import AppError
-from app.core.logging import configure_logging, setup_sentry
+from app.core.logging import configure_logging
 from app.model_registry import register_models
 
 
@@ -16,7 +17,7 @@ def create_app() -> FastAPI:
     register_models()
     settings = get_settings()
     configure_logging()
-    setup_sentry(settings.sentry_dsn)
+    lfd_errors.init(settings.sentry_dsn, app="encyclopia-api", environment=settings.environment)
     app = FastAPI(title="Adaptive Mastery", version="0.1.0")
     app.add_middleware(
         CORSMiddleware,
