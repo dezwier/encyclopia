@@ -60,6 +60,13 @@ TILES = {
     (-2, 3): ("child", 0.7),
 }
 
+# Splash mark width in dp, the same in every splash. Android 12+ shows its splash icon
+# at 288dp clipped to a 192dp circle, and the mark's farthest corner sits 0.67 widths
+# from its centre, so it must stay under ~140dp to show whole there too.
+SPLASH_MARK_DP = 136
+FLUTTER_SPLASH_DP = 256  # BrandedSplash.markSize and the native launch image size
+ANDROID12_ICON_DP = 288
+
 GAP = 0.09  # inset per tile, in lattice units
 CORNER = 0.16
 
@@ -150,7 +157,10 @@ def main():
     for theme, suffix in (("light", ""), ("dark", "_dark")):
         mark = render_mark(theme)
         on_paper(mark, theme).convert("RGB").save(OUT / f"app_icon{suffix}.png")
-        mark.save(OUT / f"splash_mark{suffix}.png")
+        render_mark(theme, extent=SPLASH_MARK_DP / FLUTTER_SPLASH_DP).save(OUT / f"splash_mark{suffix}.png")
+        render_mark(theme, extent=SPLASH_MARK_DP / ANDROID12_ICON_DP).save(
+            OUT / f"splash_mark_android12{suffix}.png"
+        )
         # adaptive / tinted foreground: keep inside the 66% safe circle
         render_mark(theme, extent=0.60).save(OUT / f"app_icon_fg{suffix}.png")
     if "--site" in sys.argv:
