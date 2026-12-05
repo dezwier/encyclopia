@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/account_errors.dart';
-import 'settings_form_styles.dart';
 
 /// Account tab from the shared account spec: email, password, sign-in
 /// methods, and deleting data or the account.

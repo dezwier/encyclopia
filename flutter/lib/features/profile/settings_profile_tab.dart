@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import '../auth/auth_controller.dart';
-import 'settings_form_styles.dart';
 
 class SettingsProfileTab extends StatelessWidget {
   const SettingsProfileTab({

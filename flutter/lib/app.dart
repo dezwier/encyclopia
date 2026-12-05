@@ -3,11 +3,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/theme_controller.dart';
 import 'core/widgets/app_status_badge.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/knowledge_graph/graph_controller.dart';
@@ -19,7 +19,7 @@ class AdaptiveMasteryApp extends StatefulWidget {
     required this.auth,
     required this.account,
     required this.graph,
-    this.initialThemeMode,
+    this.settings,
     this.splashHold = const Duration(milliseconds: 650),
     this.showBrandedSplash = true,
     this.appUpdate,
@@ -28,7 +28,8 @@ class AdaptiveMasteryApp extends StatefulWidget {
   final AuthController auth;
   final AccountController account;
   final GraphController graph;
-  final ThemeMode? initialThemeMode;
+  /// Appearance, loaded before runApp; null in tests (system, not saved).
+  final AppSettings? settings;
   final Duration splashHold;
   final bool showBrandedSplash;
 
@@ -41,32 +42,19 @@ class AdaptiveMasteryApp extends StatefulWidget {
 
 class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
   late final router = buildRouter(widget.auth);
-  late final themes = ThemeController(initialMode: widget.initialThemeMode);
+  late final AppSettings themes = widget.settings ?? AppSettings.fixed();
   var _ready = false;
   var _nativeRemoved = false;
 
   @override
   void initState() {
     super.initState();
-    widget.auth.addListener(_syncTheme);
     if (!widget.showBrandedSplash) {
       _ready = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _removeNativeSplash());
-      _syncTheme();
     } else {
       _boot();
     }
-  }
-
-  @override
-  void dispose() {
-    widget.auth.removeListener(_syncTheme);
-    themes.dispose();
-    super.dispose();
-  }
-
-  void _syncTheme() {
-    themes.bindUser(widget.auth.user?.id);
   }
 
   void _removeNativeSplash() {
@@ -78,11 +66,6 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
   }
 
   Future<void> _boot() async {
-    // Theme first so the Flutter splash matches dark/light preference.
-    if (widget.initialThemeMode == null) {
-      await themes.restoreLastMode();
-    }
-    if (!mounted) return;
     // Drop the (often system-light) native splash as soon as our themed splash paints.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -93,8 +76,6 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
       widget.auth.loadMe(),
       Future<void>.delayed(widget.splashHold),
     ]);
-    if (!mounted) return;
-    await themes.bindUser(widget.auth.user?.id);
     if (!mounted) return;
 
     // Load the graph under the splash so the first visible frame is centered.
@@ -128,13 +109,13 @@ class _AdaptiveMasteryAppState extends State<AdaptiveMasteryApp> {
         listenable: themes,
         builder: (context, _) {
           final platform = WidgetsBinding.instance.platformDispatcher.platformBrightness;
-          final splashDark = ThemeController.isDark(themes.mode, platform);
+          final splashDark = themes.isDark(platform);
           return MaterialApp.router(
             title: 'Encyclopia',
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
             darkTheme: buildTheme(brightness: Brightness.dark),
-            themeMode: themes.mode,
+            themeMode: themes.themeMode,
             routerConfig: router,
             builder: (context, child) {
               final app = Stack(
