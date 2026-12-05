@@ -14,11 +14,10 @@ from lfd_account import (
     InvalidToken,
     delete_user,
     firebase_app,
-    sign_in,
+    sign_in_with_token,
     verify_id_token,
 )
-from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -61,14 +60,13 @@ def delete_firebase_user(uid: str | None) -> None:
 
 
 def exchange_firebase_token(session: Session, id_token: str) -> tuple[User, str]:
-    claims = verify_firebase_id_token(id_token)
+    """Find or create the user of a Firebase ID token (shared lfd-account rules) and a session."""
     try:
-        user = sign_in(
-            claims,
-            by_uid=lambda uid: session.exec(select(User).where(User.firebase_uid == uid)).first(),
-            by_email=lambda email: session.exec(
-                select(User).where(func.lower(User.email) == email)
-            ).first(),
+        user = sign_in_with_token(
+            session,
+            id_token,
+            model=User,
+            verify=lambda token: verify_firebase_id_token(token),
             create=lambda c: User(
                 firebase_uid=c.uid, email=c.email, display_name=c.name or c.email, timezone="UTC"
             ),
@@ -79,6 +77,4 @@ def exchange_firebase_token(session: Session, id_token: str) -> tuple[User, str]
             "This email already has an account. Sign in with your original method.",
             409,
         ) from exc
-    session.add(user)
-    session.flush()
     return user, create_access_token(user.id)
