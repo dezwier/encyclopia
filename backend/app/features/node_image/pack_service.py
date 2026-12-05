@@ -11,6 +11,7 @@ from app.features.accounts.models import User
 from app.features.content.models import DEFAULT_BAND, RECIPE_VERSION, KnowledgeBit
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.pack_models import KnowledgePackImage
+from app.core import media
 from app.features.node_image.resize import prepare_node_images
 from app.features.node_image.service import has_image as node_has_image
 from app.features.node_image.service import image_path_for as node_image_path_for
@@ -105,6 +106,11 @@ def store_pack_image(
     row = get_pack_image(session, node_id, pack_index)
     if row is None:
         row = KnowledgePackImage(node_id=node_id, pack_index=pack_index)
+    if media.on():
+        media.put_pair(
+            media.pack_key(node_id, pack_index, "full"), media.pack_key(node_id, pack_index, "thumb"), full, thumb
+        )
+        full = thumb = None
     row.image_bytes = full
     row.image_thumb_bytes = thumb
     row.image_url = pack_image_path_for(node_id, pack_index)

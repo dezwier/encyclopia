@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlmodel import Session
 
+from app.core import media
 from app.core.errors import not_found
 from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
@@ -67,6 +68,9 @@ def image_bytes_for_node(
 
 def store_generated_image(node: KnowledgeNode, raw: bytes) -> None:
     full, thumb = prepare_node_images(raw)
+    if media.on():
+        media.put_pair(media.node_key(node.id, "full"), media.node_key(node.id, "thumb"), full, thumb)
+        full = thumb = None
     node.image_bytes = full
     node.image_thumb_bytes = thumb
     node.image_url = image_path_for(node.id)

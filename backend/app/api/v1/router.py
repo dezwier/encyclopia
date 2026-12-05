@@ -8,6 +8,7 @@ from fastapi.responses import Response as RawResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
+from app.core import media
 from app.core.db import get_session
 from app.core.errors import AppError, forbidden, not_found
 from app.core.security import get_current_user
@@ -618,6 +619,9 @@ def get_knowledge_node_image_file(
     choice = (variant or "full").strip().lower()
     if choice not in {"full", "thumb"}:
         raise AppError("VALIDATION_ERROR", "variant must be full or thumb", 422)
+    from_bucket = media.bucket_response(media.node_key(node_id, choice))
+    if from_bucket is not None:
+        return from_bucket
     payload, media_type = image_bytes_for_node(session, node_id, variant=choice)
     session.commit()
     return RawResponse(content=payload, media_type=media_type)
@@ -679,6 +683,9 @@ def get_knowledge_pack_image_file(
     choice = (variant or "full").strip().lower()
     if choice not in {"full", "thumb"}:
         raise AppError("VALIDATION_ERROR", "variant must be full or thumb", 422)
+    from_bucket = media.bucket_response(media.pack_key(node_id, pack_index, choice))
+    if from_bucket is not None:
+        return from_bucket
     payload, media_type = image_bytes_for_pack(
         session, node_id, pack_index, variant=choice
     )
