@@ -18,7 +18,7 @@ dependencies = [
   "httpx>=0.27",
   "lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/f616a99b0848bee4553e81612aa655c826b05b02.tar.gz#subdirectory=shared/llm/python",
   "lfd-account @ https://github.com/dezwier/learnfromdata/archive/d3ce5e5d7f279de2137936dc44dfee11997f7c3d.tar.gz#subdirectory=shared/account/python",
-  "sentry-sdk>=2.18",
+  "lfd-errors @ https://github.com/dezwier/learnfromdata/archive/3f64e6e9c193d0b4f45fd46e82fc63023718f2dc.tar.gz#subdirectory=shared/errors/python",
   "pillow>=10.4",
 ]
 

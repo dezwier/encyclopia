@@ -47,6 +47,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
+  # Crash reporting; see learnfromdata/shared/errors/SPEC.md.
+  lfd_errors:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/errors/flutter
   image_picker: ^1.2.3
   http_parser: ^4.1.2
   audioplayers: ^6.7.1
