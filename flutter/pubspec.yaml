@@ -52,6 +52,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/errors/flutter
+  # App tab: appearance and settings styling; see learnfromdata/shared/settings/SPEC.md.
+  lfd_settings:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/settings/flutter
   image_picker: ^1.2.3
   http_parser: ^4.1.2
   audioplayers: ^6.7.1

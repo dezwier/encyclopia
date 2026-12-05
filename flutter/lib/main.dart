@@ -4,13 +4,13 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:lfd_errors/lfd_errors.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import 'app.dart';
 import 'core/config.dart';
 import 'core/firebase/firebase_options.dart';
 import 'core/networking/api_client.dart';
 import 'core/networking/token_storage.dart';
-import 'core/theme/theme_controller.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/knowledge_graph/graph_controller.dart';
 
@@ -23,7 +23,7 @@ Future<void> main() async {
   FlutterNativeSplash.preserve(widgetsBinding: binding);
 
   // Resolve theme before the first frame so splash isn't stuck on system-light white.
-  final initialTheme = await ThemeController.readLastMode();
+  final settings = await AppSettings.load();
 
   final config = const AppConfig();
   final tokens = SecureTokenStore();
@@ -52,7 +52,7 @@ Future<void> main() async {
       auth: auth,
       account: account,
       graph: graph,
-      initialThemeMode: initialTheme,
+      settings: settings,
       appUpdate: appUpdate,
     ),
     dsn: _sentryDsn,
