@@ -43,6 +43,12 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(router, prefix=settings.api_v1_prefix)
+
+    @app.on_event("startup")
+    def copy_images_to_bucket() -> None:
+        from app.core.media import start_background_sync
+
+        start_background_sync()
     # Daily LLM usage for the learnfromdata platform's charts (LFD_USAGE_KEY).
     from lfd_llm.router import usage_router
 

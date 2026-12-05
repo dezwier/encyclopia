@@ -19,6 +19,7 @@ dependencies = [
   "lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/13d7c8de47ce765dfa71b1b532f9f2d50454b15d.tar.gz#subdirectory=shared/llm/python",
   "lfd-account @ https://github.com/dezwier/learnfromdata/archive/ef4e51aa42d3fd97f320ab5566d5ab0f17a38459.tar.gz#subdirectory=shared/account/python",
   "lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a3829d9e003f7a24661b0a5ded.tar.gz#subdirectory=shared/errors/python",
+  "lfd-media @ https://github.com/dezwier/learnfromdata/archive/4070e6f3a77cb8859393e2b439f59c6f2e95b160.tar.gz#subdirectory=shared/media/python",
   "pillow>=10.4",
 ]
 
