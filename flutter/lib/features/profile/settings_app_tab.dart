@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
