@@ -1,0 +1,57 @@
+# Backend tests (Postgres, as tests/conftest.py expects) and Flutter analysis and tests.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: desiredewaele
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: adaptive_mastery_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U desiredewaele" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e '.[dev]'
+      - name: Second database for the empty-migration test
+        run: psql -h localhost -U desiredewaele -d adaptive_mastery_test -c "CREATE DATABASE adaptive_mastery_alembic"
+      - run: python -m pytest -q
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.38.5"
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
