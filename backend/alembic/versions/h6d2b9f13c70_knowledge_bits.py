@@ -8,8 +8,9 @@ Create Date: 2026-11-13 23:50:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "h6d2b9f13c70"
 down_revision: Union[str, None] = "a5c1a8e02b60"

@@ -1,0 +1,17 @@
+# Calls the shared backend CI (learnfromdata shared/ci/SPEC.md).
+name: Backend
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+jobs:
+  backend:
+    uses: dezwier/learnfromdata/.github/workflows/app-backend.yml@main
+    with:
+      directory: backend
+      python-version: "3.12"

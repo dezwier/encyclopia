@@ -11,7 +11,6 @@ from sqlmodel import Field, SQLModel
 
 from app.core.time import utcnow
 
-
 # Image blobs (a ~1-2 MB PNG and a JPEG thumb per row) are deferred: they load only when
 # read, so queries that list rows don't pull every image into the API's memory.
 _PACK_IMAGE = Column("image_bytes", LargeBinary, nullable=True)

@@ -1,0 +1,16 @@
+# Calls the shared flutter CI (learnfromdata shared/ci/SPEC.md).
+name: Flutter
+
+on:
+  push:
+    branches: [main]
+    paths: ["flutter/**", ".github/workflows/flutter.yml"]
+  pull_request:
+    paths: ["flutter/**", ".github/workflows/flutter.yml"]
+  workflow_dispatch:
+
+jobs:
+  flutter:
+    uses: dezwier/learnfromdata/.github/workflows/app-flutter.yml@main
+    with:
+      directory: flutter

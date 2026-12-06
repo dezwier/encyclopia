@@ -2,12 +2,12 @@
 
 import io
 
+from lfd_media import MediaConfig, MediaStore
 from PIL import Image
 
 from app.core import media
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.service import store_generated_image
-from lfd_media import MediaConfig, MediaStore
 
 
 class FakeS3:

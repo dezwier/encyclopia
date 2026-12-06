@@ -16,7 +16,7 @@ Collaborative filtering can later replace affinity(u,t) behind the same interfac
 
 from app.features.ranking.affinity import score_user_tiles
 from app.features.ranking.cron_run import run_daily_cron
-from app.features.ranking.job_scores import neighbor_job_scores, learn_job_scores
+from app.features.ranking.job_scores import learn_job_scores, neighbor_job_scores
 from app.features.ranking.models import CronRun
 
 __all__ = [

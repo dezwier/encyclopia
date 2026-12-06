@@ -6,10 +6,10 @@ Create Date: 2026-11-07 16:39:40.572740
 """
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
 import sqlmodel
 
+from alembic import op
 
 revision: str = 'ffe63ea80d8c'
 down_revision: Union[str, None] = 'da61421d734a'

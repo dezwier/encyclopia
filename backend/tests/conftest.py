@@ -1,6 +1,8 @@
 import os
 
-os.environ["DATABASE_URL"] = "postgresql+psycopg://desiredewaele@localhost:5432/adaptive_mastery_test"
+# TEST_DATABASE_URL in CI (learnfromdata shared/ci); the local database otherwise.
+_url = os.environ.get("TEST_DATABASE_URL") or "postgresql://desiredewaele@localhost:5432/adaptive_mastery_test"
+os.environ["DATABASE_URL"] = _url.replace("postgres://", "postgresql://", 1).replace("postgresql://", "postgresql+psycopg://", 1)
 os.environ["SECRET_KEY"] = "test-secret-key-adaptive-mastery-32b"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["LLM_DAILY_TOKENS_USER_LIMIT"] = "1000000"

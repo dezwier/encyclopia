@@ -1,15 +1,16 @@
 """initial schema
 
 Revision ID: da61421d734a
-Revises: 
+Revises:
 Create Date: 2026-11-07 16:35:05.353122
 """
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
 import sqlmodel
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = 'da61421d734a'
 down_revision: Union[str, None] = None

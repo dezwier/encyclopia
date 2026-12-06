@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 from typing import Protocol
-
 from uuid import UUID
 
 from app.features.content.models import CHECK_KINDS, CHECK_TYPES, CONTENT_KINDS

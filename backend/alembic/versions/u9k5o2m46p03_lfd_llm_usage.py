@@ -8,8 +8,9 @@ Create Date: 2026-12-04 17:00:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 from lfd_llm import usage_table
+
+from alembic import op
 
 revision: str = "u9k5o2m46p03"
 down_revision: Union[str, None] = "t8j4n1l35o92"

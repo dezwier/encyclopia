@@ -11,6 +11,7 @@ this revision can still resolve Alembic history.
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "f4b9d2e01a50"

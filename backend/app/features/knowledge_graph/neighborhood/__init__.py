@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from app.features.platform.neighborhood_llm import BUCKETS, get_neighborhood_llm, parse_uuid
-
 from app.features.knowledge_graph.neighborhood.constants import (
     BUCKET_RELATION,
     INVERSE,
@@ -24,6 +22,7 @@ from app.features.knowledge_graph.neighborhood.resolve_link import (
     ensure_focus_node,
 )
 from app.features.knowledge_graph.neighborhood.subgraph import build_subgraph
+from app.features.platform.neighborhood_llm import BUCKETS, get_neighborhood_llm, parse_uuid
 
 __all__ = [
     "BUCKETS",

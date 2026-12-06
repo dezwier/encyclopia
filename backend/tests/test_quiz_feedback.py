@@ -1,8 +1,9 @@
 """Thumbs up/down feedback on quiz bits."""
 
+from sqlmodel import select
+
 from app.features.content.models import KnowledgeBit, QuizBitFeedback
 from app.features.knowledge_graph.node_models import KnowledgeNode
-from sqlmodel import select
 
 
 def test_quiz_feedback_upsert(client, auth, session, user):

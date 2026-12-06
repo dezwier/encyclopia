@@ -7,8 +7,9 @@ Create Date: 2026-11-22 11:20:00.000000
 
 from typing import Sequence, Union
 
-from alembic import op
 from sqlmodel import Session
+
+from alembic import op
 
 revision: str = "p4f0j7h91k58"
 down_revision: Union[str, None] = "o3e9i6g80j47"

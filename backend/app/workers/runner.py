@@ -13,7 +13,6 @@ from app.features.platform.models import WorkerHeartbeat
 from app.workers.handlers import HANDLERS
 
 
-
 def beat() -> None:
     with Session(engine, expire_on_commit=False) as session:
         row = session.get(WorkerHeartbeat, "worker")
