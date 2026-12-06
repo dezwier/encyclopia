@@ -23,7 +23,7 @@ extension GraphControllerImages on GraphController {
       return true;
     } on ApiException catch (exc) {
       error = exc.message;
-      notifyListeners();
+      _notifyImages();
       return false;
     }
   }
@@ -50,7 +50,7 @@ extension GraphControllerImages on GraphController {
       return true;
     } on ApiException catch (exc) {
       error = exc.message;
-      notifyListeners();
+      _notifyImages();
       return false;
     }
   }
@@ -96,7 +96,7 @@ extension GraphControllerImages on GraphController {
       return null;
     } on ApiException catch (exc) {
       error = exc.message;
-      notifyListeners();
+      _notifyImages();
       return null;
     }
   }
@@ -129,7 +129,7 @@ extension GraphControllerImages on GraphController {
       return {'image_url': imageUrl, 'image_thumb_url': thumbUrl};
     } on ApiException catch (exc) {
       error = exc.message;
-      notifyListeners();
+      _notifyImages();
       return null;
     }
   }
@@ -149,7 +149,7 @@ extension GraphControllerImages on GraphController {
     lastCompletedNodeId = nodeId;
     lastCompletedJobType = 'generate_pack_image';
     lastCompletedPackIndex = packIndex;
-    notifyListeners();
+    _notifyImages();
   }
 
   /// Authenticated image bytes for a topic image path from the graph payload.
@@ -165,7 +165,7 @@ extension GraphControllerImages on GraphController {
     final existing = _imageFetchesInFlight[path];
     if (existing != null) {
       final shared = await existing;
-      if (notify && shared != null) notifyListeners();
+      if (notify && shared != null) _notifyImages();
       return shared;
     }
 
@@ -173,7 +173,7 @@ extension GraphControllerImages on GraphController {
     _imageFetchesInFlight[path] = future;
     try {
       final stored = await future;
-      if (notify) notifyListeners();
+      if (notify) _notifyImages();
       return stored;
     } finally {
       _imageFetchesInFlight.remove(path);
@@ -253,7 +253,7 @@ extension GraphControllerImages on GraphController {
       ensureImageCached(imageThumbUrl ?? '/knowledge/nodes/$nodeId/image/file?variant=thumb');
       ensureImageCached(imageUrl);
     }
-    notifyListeners();
+    _notifyImages();
   }
 
   static String? _apiPathFromImageUrl(String imageUrl) {

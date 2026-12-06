@@ -10,6 +10,9 @@ export 'models.dart';
 part 'graph_images.dart';
 
 class GraphController extends ChangeNotifier {
+  /// For the image part (graph_images.dart): an extension may not call notifyListeners itself.
+  void _notifyImages() => notifyListeners();
+
   GraphController({
     this.api,
     this.loader,
