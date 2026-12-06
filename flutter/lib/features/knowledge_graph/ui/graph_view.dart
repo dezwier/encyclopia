@@ -410,8 +410,11 @@ class _NodeCard extends StatelessWidget {
                       textScaler: scaler,
                     );
 
+                  // Mid-morph the flower can be smaller than its text: scale down, never overflow.
                   return Center(
-                    child: Column(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
@@ -435,6 +438,7 @@ class _NodeCard extends StatelessWidget {
                           ),
                         ],
                       ],
+                    ),
                     ),
                   );
                 },

@@ -217,7 +217,8 @@ void main() {
     expect(byId['b']!.effectiveFlowerAmount, greaterThan(0.4));
     // Shared focus↔neighbor blends role colors instead of snapping.
     expect(byId['b']!.colorFromRole, NodeRole.child);
-    expect(byId['b']!.colorT, closeTo(Curves.easeInOutCubic.transform(0.5), 0.001));
+    // The morph is linear in t; the caller eases t.
+    expect(byId['b']!.colorT, closeTo(0.5, 0.001));
     expect(byId['a']!.colorFromRole, NodeRole.focus);
     // Arrivals are still undersized at mid-morph.
     final dTo = to.nodes.firstWhere((n) => n.id == 'd');

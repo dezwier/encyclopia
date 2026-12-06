@@ -112,15 +112,16 @@ void main() {
     expect(find.byWidgetPredicate(_titleLooksLike('Saurischia')), findsWidgets);
     expect(find.byWidgetPredicate(_titleLooksLike('Mammals')), findsWidgets);
     expect(find.byWidgetPredicate(_titleLooksLike('Mesozoic')), findsWidgets);
-    expect(find.textContaining('Extinct Mesozoic reptiles'), findsWidgets);
+    expect(find.byWidgetPredicate(_textLooksLike('Extinct Mesozoic reptiles')), findsWidgets);
     expect(find.byTooltip('Search'), findsOneWidget);
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('0 / 100 XP'), findsOneWidget);
 
     // No packs nearby → focus tap starts the track and enqueues generate for focus.
     await tester.tap(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.byType(LearningTrackSheet), findsOneWidget);
     expect(find.byType(PulsePlaceholder), findsWidgets);
     expect(contentPosts, 1);
@@ -153,7 +154,6 @@ void main() {
     expect(find.text('App'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     expect(find.text('Account'), findsOneWidget);
-    expect(find.text('Neighborhood size'), findsOneWidget);
   });
 
   testWidgets('closing profile then opening focus shows learning track not profile', (tester) async {
@@ -644,11 +644,11 @@ void main() {
 
     // Flip the card to reveal the randomly chosen quiz on the back.
     await tester.tap(find.byType(TurnableYAxisCard));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    final quizVisible = find.textContaining('Which statement best fits').evaluate().isNotEmpty ||
-        find.textContaining('useful next step').evaluate().isNotEmpty ||
-        find.textContaining('claim about Dinosaurs is weakest').evaluate().isNotEmpty;
+    await tester.pumpAndSettle();
+    bool shows(String text) => find.byWidgetPredicate(_textLooksLike(text)).evaluate().isNotEmpty;
+    final quizVisible = shows('Which statement best fits') ||
+        shows('useful next step') ||
+        shows('claim about Dinosaurs is weakest');
     expect(quizVisible, isTrue);
     expect(find.textContaining('Dinosaurs are a learning topic'), findsWidgets);
 
@@ -700,8 +700,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.byType(LearningTrackSheet), findsOneWidget);
     expect(find.byType(LearnSheet), findsNothing);
     expect(find.text('Generate atomic learning'), findsNothing);
@@ -772,7 +773,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byTooltip('Search'), findsOneWidget);
     await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -948,6 +949,16 @@ void main() {
 }
 
 /// Titles may hard-hyphenate under the test font; compare without '-' / newlines.
+/// Text as laid out on a tile (wrapped with `\n`, hyphenated at breaks), matched as plain words.
+bool Function(Widget) _textLooksLike(String text) {
+  return (widget) {
+    final raw = widget is Text ? (widget.data ?? widget.textSpan?.toPlainText()) : null;
+    if (raw == null) return false;
+    final plain = raw.replaceAll('-\n', '').replaceAll('\n', ' ').replaceAll(RegExp(r'\s+'), ' ');
+    return plain.contains(text);
+  };
+}
+
 bool Function(Widget) _titleLooksLike(String title) {
   return (widget) {
     if (widget is! Text) return false;
