@@ -1,13 +1,12 @@
-"""Shared topic images: OpenAI through lfd-llm, and a fake for tests."""
+"""Topic and pack images: prompts here, generation in lfd-images (through lfd-llm), a fake for tests."""
 
 from __future__ import annotations
 
-import base64
 import logging
 from typing import Protocol
-
 from uuid import UUID
 
+from lfd_images import FAKE_PNG, generate_image
 from lfd_llm import Usage
 
 from app.features.platform.llm import app_errors, get_llm, record_fake, use_fakes
@@ -15,12 +14,6 @@ from app.features.platform.llm import app_errors, get_llm, record_fake, use_fake
 logger = logging.getLogger(__name__)
 
 PROMPT_IMAGE = "topic_image_v3"
-
-# 1×1 PNG used by the fake provider in tests.
-_FAKE_PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-)
-
 
 _NO_TEXT = (
     "CRITICAL — TEXT-FREE IMAGE: "
@@ -124,7 +117,7 @@ class FakeImageLLM:
         prompt: str | None = None,
     ) -> tuple[bytes, dict]:
         _ = (name, description, prompt)
-        return _FAKE_PNG, record_fake("image", self.user_id, images=1)
+        return FAKE_PNG, record_fake("image", self.user_id, images=1)
 
 
 class OpenAIImageLLM:
@@ -141,12 +134,11 @@ class OpenAIImageLLM:
         *,
         prompt: str | None = None,
     ) -> tuple[bytes, Usage]:
-        if callable(self.heartbeat):
-            self.heartbeat()
         with app_errors():
-            result = get_llm().image(prompt or build_topic_image_prompt(name, description),
-                                     feature="image", user_id=self.user_id)
-        return result.value, result.usage
+            image = generate_image(get_llm(), prompt or build_topic_image_prompt(name, description),
+                                   feature="image", user_id=self.user_id,
+                                   heartbeat=self.heartbeat if callable(self.heartbeat) else None)
+        return image.data, image.usage
 
 
 def get_image_llm(*, user_id: UUID | None = None) -> ImageLLM:

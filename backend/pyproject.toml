@@ -20,6 +20,7 @@ dependencies = [
   "lfd-account @ https://github.com/dezwier/learnfromdata/archive/ef4e51aa42d3fd97f320ab5566d5ab0f17a38459.tar.gz#subdirectory=shared/account/python",
   "lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a3829d9e003f7a24661b0a5ded.tar.gz#subdirectory=shared/errors/python",
   "lfd-media @ https://github.com/dezwier/learnfromdata/archive/4070e6f3a77cb8859393e2b439f59c6f2e95b160.tar.gz#subdirectory=shared/media/python",
+  "lfd-images @ https://github.com/dezwier/learnfromdata/archive/f31fbc6e5dcd6ce1345dfe7ac4e787cf4e69f3a9.tar.gz#subdirectory=shared/images/python",
   "pillow>=10.4",
   "lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/622be10b1095b356da74e1a9d0e20eaf096c7735.tar.gz#subdirectory=shared/jobs/python",
 ]
