@@ -33,7 +33,7 @@ from app.features.knowledge_graph.node_models import (
     KnowledgeRequest,
     KnowledgeRequestNode,
 )
-from app.features.platform.jobs import job_owner_id, renew_lease
+from app.features.platform.jobs import job_user_id, renew_lease
 from app.features.platform.llm import assert_user_quota
 from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
 
@@ -41,19 +41,7 @@ from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
 def expand_neighborhood(session: Session, job: Job) -> dict:
     """Scenarios: existing focus → under-budget; new topic → retrieve+sameness → under-budget or neighbor."""
     payload = job.payload or {}
-    user_id = job_owner_id(job) or parse_uuid(payload.get("requested_by"))
-    if user_id is None:
-        from app.features.platform.models import GenerationJobWatcher
-
-        watcher = session.exec(
-            select(GenerationJobWatcher).where(GenerationJobWatcher.job_id == job.id)
-        ).first()
-        if watcher is not None:
-            user_id = watcher.user_id
-    if user_id is None:
-        from app.core.errors import AppError
-
-        raise AppError("VALIDATION_ERROR", "Job is missing a user", 422)
+    user_id = job_user_id(session, job)
     assert_user_quota(session, user_id)
     from app.features.knowledge_graph.preferences import min_per_bucket
 

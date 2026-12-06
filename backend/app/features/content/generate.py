@@ -24,23 +24,14 @@ from app.features.content.service import (
 from app.features.knowledge_graph.neighborhood import set_progress
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.content_llm import get_content_llm
-from app.features.platform.jobs import job_owner_id, renew_lease
+from app.features.platform.jobs import job_user_id, renew_lease
 from app.features.platform.llm import assert_user_quota
-from app.features.platform.models import GenerationJobWatcher
 from app.features.platform.neighborhood_llm import parse_uuid
 
 
 def expand_content(session: Session, job: Job) -> dict:
     payload = job.payload or {}
-    user_id = job_owner_id(job) or parse_uuid(payload.get("requested_by"))
-    if user_id is None:
-        watcher = session.exec(
-            select(GenerationJobWatcher).where(GenerationJobWatcher.job_id == job.id)
-        ).first()
-        if watcher is not None:
-            user_id = watcher.user_id
-    if user_id is None:
-        raise AppError("VALIDATION_ERROR", "Job is missing a user", 422)
+    user_id = job_user_id(session, job)
 
     assert_user_quota(session, user_id)
     node_id = parse_uuid(payload.get("node_id"))

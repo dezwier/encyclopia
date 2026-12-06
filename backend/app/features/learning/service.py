@@ -55,8 +55,10 @@ def _eligible_packs(
     user_id: UUID,
     node_id: UUID,
     exclude_pack_index: int | None = None,
+    finished: bool = False,
 ) -> list[dict]:
-    """Content-complete packs the user has not finished yet."""
+    """Content-complete packs the user has not finished yet (or, with `finished`, already
+    finished: replay)."""
     payload = content_for_node(session, node_id, user_id=user_id)
     completed = set(payload.get("completed_packs") or [])
     out: list[dict] = []
@@ -72,36 +74,7 @@ def _eligible_packs(
             continue
         if not is_pack_complete(session, node_id, pack_index=pack_index):
             continue
-        if pack_index in completed:
-            continue
-        out.append(pack)
-    return out
-
-
-def _learned_packs(
-    session: Session,
-    *,
-    user_id: UUID,
-    node_id: UUID,
-    exclude_pack_index: int | None = None,
-) -> list[dict]:
-    """Content-complete packs the user already finished (replay)."""
-    payload = content_for_node(session, node_id, user_id=user_id)
-    completed = set(payload.get("completed_packs") or [])
-    out: list[dict] = []
-    for pack in payload.get("packs") or []:
-        if not isinstance(pack, dict):
-            continue
-        pack_index = int(pack.get("pack_index") or 0)
-        if pack_index < 1:
-            continue
-        if exclude_pack_index is not None and pack_index == exclude_pack_index:
-            continue
-        if pack.get("incomplete") is True:
-            continue
-        if not is_pack_complete(session, node_id, pack_index=pack_index):
-            continue
-        if pack_index not in completed:
+        if (pack_index in completed) != finished:
             continue
         out.append(pack)
     return out
@@ -178,7 +151,7 @@ def _opening_pack(
         return _ready_payload(
             session, user_id=user.id, node=focus, pack=_pick_pack(unlearned, rng)
         )
-    learned = _learned_packs(session, user_id=user.id, node_id=focus.id)
+    learned = _eligible_packs(session, user_id=user.id, node_id=focus.id, finished=True)
     if learned:
         return _ready_payload(
             session, user_id=user.id, node=focus, pack=_pick_pack(learned, rng)

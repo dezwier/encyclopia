@@ -53,6 +53,22 @@ def job_owner_id(job: Job) -> UUID | None:
         return None
 
 
+def job_user_id(session: Session, job: Job) -> UUID:
+    """Who the job runs for: its owner, else payload requested_by, else its first watcher."""
+    from app.core.errors import AppError
+    from app.features.platform.neighborhood_llm import parse_uuid
+
+    user_id = job_owner_id(job) or parse_uuid((job.payload or {}).get("requested_by"))
+    if user_id is None:
+        watcher = session.exec(
+            select(GenerationJobWatcher).where(GenerationJobWatcher.job_id == job.id)
+        ).first()
+        user_id = watcher.user_id if watcher is not None else None
+    if user_id is None:
+        raise AppError("VALIDATION_ERROR", "Job is missing a user", 422)
+    return user_id
+
+
 # ---------------------------------------------------------------- reading (in the caller's transaction)
 
 
@@ -280,6 +296,7 @@ __all__ = [
     "get_jobs",
     "job_owner_id",
     "job_public_dict",
+    "job_user_id",
     "list_and_watch_node_jobs",
     "list_watched_jobs",
     "node_subject",

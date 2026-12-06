@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 
-from lfd_jobs.queue import queue_step, run_queue_worker
+from lfd_jobs.queue import run_queue_worker
 from sqlmodel import Session
 
 from app.core.config import get_settings
@@ -12,14 +12,6 @@ from app.features.platform.jobs import queue
 from app.features.platform.models import WorkerHeartbeat
 from app.workers.handlers import HANDLERS
 
-run_once = queue_step(queue, HANDLERS)
-
-
-def process_until_idle(max_jobs: int = 50) -> int:
-    done = 0
-    while done < max_jobs and run_once():
-        done += 1
-    return done
 
 
 def beat() -> None:
