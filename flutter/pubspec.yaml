@@ -57,6 +57,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/settings/flutter
+  # Legal pages on learnfromdata.ai; see learnfromdata/shared/legal/SPEC.md.
+  lfd_legal:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/legal/flutter
   # Send feedback from the App tab; see learnfromdata/shared/feedback/SPEC.md.
   lfd_feedback:
     git:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:lfd_feedback/lfd_feedback.dart';
+import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +37,8 @@ class SettingsAppTab extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 24),
+        const LegalLinks(app: 'encyclopia'),
         if (isAdmin) ...[
           const SizedBox(height: 28),
           const SettingsCronOverview(),

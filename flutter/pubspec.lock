@@ -651,6 +651,15 @@ packages:
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
+  lfd_legal:
+    dependency: "direct main"
+    description:
+      path: "shared/legal/flutter"
+      ref: HEAD
+      resolved-ref: "715c6051b07b91b9efafea427dc9770d9028ecb7"
+      url: "https://github.com/dezwier/learnfromdata.git"
+    source: git
+    version: "0.1.0"
   lfd_settings:
     dependency: "direct main"
     description:
