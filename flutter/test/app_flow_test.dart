@@ -643,7 +643,8 @@ void main() {
     expect(find.textContaining('extinct reptiles'), findsWidgets);
 
     // Flip the card to reveal the randomly chosen quiz on the back.
-    await tester.tap(find.byType(TurnableYAxisCard));
+    // Tap the text half of the face: taps on the image only dismiss the keyboard.
+    await tester.tapAt(tester.getBottomLeft(find.byType(TurnableYAxisCard)) + const Offset(40, -40));
     await tester.pumpAndSettle();
     bool shows(String text) => find.byWidgetPredicate(_textLooksLike(text)).evaluate().isNotEmpty;
     final quizVisible = shows('Which statement best fits') ||
