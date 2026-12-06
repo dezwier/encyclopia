@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +19,23 @@ class SettingsAppTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
       children: [
         AppearanceRow(settings: context.read<AppSettings>()),
+        const SizedBox(height: 18),
+        SettingsFormStyles.settingsRow(
+          context: context,
+          label: 'Feedback',
+          description: 'Questions, ideas or something not working? Send us a message.',
+          control: Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton(
+              onPressed: () => showFeedbackSheet(
+                context,
+                source: 'encyclopia',
+                email: FirebaseAuth.instance.currentUser?.email,
+              ),
+              child: const Text('Send'),
+            ),
+          ),
+        ),
         if (isAdmin) ...[
           const SizedBox(height: 28),
           const SettingsCronOverview(),
