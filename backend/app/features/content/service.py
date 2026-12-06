@@ -116,19 +116,6 @@ def is_playable_check_body(body: object) -> bool:
     return False
 
 
-def is_free_text_cloze_body(body: object) -> bool:
-    """Legacy open-answer cloze (no one-word MC choices)."""
-    if not isinstance(body, dict):
-        return False
-    raw_type = str(body.get("type") or "").strip().lower()
-    if raw_type == "cloze":
-        return not is_playable_check_body(body)
-    if raw_type:
-        return False
-    # Untyped prompt + free-text answer.
-    return "prompt" in body and not isinstance(body.get("choices"), list)
-
-
 def missing_content_kinds(
     session: Session,
     node_id: UUID,
