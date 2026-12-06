@@ -24,31 +24,19 @@ class QuizFeedbackSounds {
 
   static Future<AudioPlayer> _createPlayer() async {
     // Media / playback stream so hardware volume buttons control these SFX.
-    await AudioPlayer.global.setAudioContext(
-      AudioContext(
-        iOS: AudioContextIOS(
-          category: AVAudioSessionCategory.playback,
-          options: const {
-            AVAudioSessionOptions.mixWithOthers,
-            AVAudioSessionOptions.duckOthers,
-          },
-        ),
-        android: const AudioContextAndroid(
-          isSpeakerphoneOn: false,
-          stayAwake: false,
-          contentType: AndroidContentType.music,
-          usageType: AndroidUsageType.media,
-          audioFocus: AndroidAudioFocus.gainTransientMayDuck,
-        ),
-      ),
-    );
+    final context = _audioContext();
+    await AudioPlayer.global.setAudioContext(context);
     final player = AudioPlayer();
     await player.setReleaseMode(ReleaseMode.stop);
     await player.setPlayerMode(PlayerMode.mediaPlayer);
     await player.setVolume(1.0);
     // Also set on the instance — some platforms ignore the global context alone.
-    await player.setAudioContext(
-      AudioContext(
+    await player.setAudioContext(context);
+    return player;
+  }
+
+  /// Media playback that mixes with and ducks other audio.
+  static AudioContext _audioContext() => AudioContext(
         iOS: AudioContextIOS(
           category: AVAudioSessionCategory.playback,
           options: const {
@@ -63,10 +51,7 @@ class QuizFeedbackSounds {
           usageType: AndroidUsageType.media,
           audioFocus: AndroidAudioFocus.gainTransientMayDuck,
         ),
-      ),
-    );
-    return player;
-  }
+      );
 
   static void _haptic({required bool correct}) {
     // Correct: soft success tap. Incorrect: lighter selection tick — both subtle.

@@ -64,8 +64,9 @@ class LearnCheckBit extends StatelessWidget {
           revealed: revealed,
           onSelect: onSelectBool,
         ),
-      'cloze' => _ClozeMcCheck(
+      'cloze' => _McCheck(
           bit: bit!,
+          cloze: true,
           selected: selected,
           revealed: revealed,
           order: choiceOrder,
@@ -82,6 +83,7 @@ class LearnCheckBit extends StatelessWidget {
   }
 }
 
+/// Multiple choice. A cloze is a blank in a prompt with one-word choices (not free text).
 class _McCheck extends StatelessWidget {
   const _McCheck({
     required this.bit,
@@ -89,6 +91,7 @@ class _McCheck extends StatelessWidget {
     required this.revealed,
     required this.onSelect,
     this.order,
+    this.cloze = false,
   });
 
   final TopicBit bit;
@@ -96,24 +99,21 @@ class _McCheck extends StatelessWidget {
   final bool revealed;
   final ValueChanged<int> onSelect;
   final List<int>? order;
+  final bool cloze;
 
   @override
   Widget build(BuildContext context) {
-    final question = bit.body['question']?.toString() ?? '';
+    final question = (cloze ? bit.body['prompt']?.toString() : null) ??
+        bit.body['question']?.toString() ??
+        '';
     final choices = _readChoices(bit);
     final answerIndex = (bit.body['answer_index'] as num?)?.toInt() ?? 0;
+    if (cloze && choices.length < 2) return const SizedBox.shrink();
     final displayOrder = _effectiveOrder(order, choices.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          question,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.3,
-              ),
-        ),
-        const SizedBox(height: 12),
+        _CheckPrompt(question),
         for (var display = 0; display < displayOrder.length; display++) ...[
           if (display > 0) const SizedBox(height: 8),
           _ChoiceTile(
@@ -125,6 +125,27 @@ class _McCheck extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The question above a check's choices.
+class _CheckPrompt extends StatelessWidget {
+  const _CheckPrompt(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              height: 1.3,
+            ),
+      ),
     );
   }
 }
@@ -151,14 +172,7 @@ class _TrueFalseCheck extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          statement,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.3,
-              ),
-        ),
-        const SizedBox(height: 12),
+        _CheckPrompt(statement),
         _ChoiceTile(
           label: 'True',
           selected: selected == 1,
@@ -174,59 +188,6 @@ class _TrueFalseCheck extends StatelessWidget {
           correct: !answer,
           onTap: () => onSelect(false),
         ),
-      ],
-    );
-  }
-}
-
-/// Cloze = blank in a prompt + one-word multiple choice (not free text).
-class _ClozeMcCheck extends StatelessWidget {
-  const _ClozeMcCheck({
-    required this.bit,
-    required this.selected,
-    required this.revealed,
-    required this.onSelect,
-    this.order,
-  });
-
-  final TopicBit bit;
-  final int selected;
-  final bool revealed;
-  final ValueChanged<int> onSelect;
-  final List<int>? order;
-
-  @override
-  Widget build(BuildContext context) {
-    final prompt = bit.body['prompt']?.toString() ??
-        bit.body['question']?.toString() ??
-        '';
-    final choices = _readChoices(bit);
-    final answerIndex = (bit.body['answer_index'] as num?)?.toInt() ?? 0;
-    if (choices.length < 2) {
-      return const SizedBox.shrink();
-    }
-    final displayOrder = _effectiveOrder(order, choices.length);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          prompt,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.3,
-              ),
-        ),
-        const SizedBox(height: 12),
-        for (var display = 0; display < displayOrder.length; display++) ...[
-          if (display > 0) const SizedBox(height: 8),
-          _ChoiceTile(
-            label: choices[displayOrder[display]],
-            selected: selected == displayOrder[display],
-            revealed: revealed,
-            correct: displayOrder[display] == answerIndex,
-            onTap: () => onSelect(displayOrder[display]),
-          ),
-        ],
       ],
     );
   }
