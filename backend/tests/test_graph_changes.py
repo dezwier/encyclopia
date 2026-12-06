@@ -1,72 +1,97 @@
 from datetime import timedelta
 
-from sqlmodel import Session as DBSession
+import pytest
+from jobs_helpers import run_queued
+from lfd_jobs.queue import LeaseLost
+from sqlalchemy import update
 
-from app.core.db import engine
+from app.core.errors import AppError
 from app.core.time import utcnow
-from app.features.platform.jobs import claim_next, enqueue, retry_later
+from app.features.platform.jobs import (
+    enqueue,
+    get_job,
+    jobs_table,
+    public_state,
+    queue,
+    renew_lease,
+)
+from app.workers import handlers
+
+
+def _expire_lease(session, job_id: str) -> None:
+    session.connection().execute(
+        update(jobs_table).where(jobs_table.c.id == job_id).values(locked_until=utcnow() - timedelta(seconds=1))
+    )
+    session.commit()
 
 
 def test_job_claim_skip_locked(session, user):
     enqueue(session, job_type="noop", user_id=user.id, payload={"n": 1})
     enqueue(session, job_type="noop", user_id=user.id, payload={"n": 2})
     session.commit()
-    with DBSession(engine, expire_on_commit=False) as first, DBSession(engine, expire_on_commit=False) as second:
-        claimed_a = claim_next(first)
-        claimed_b = claim_next(second)
-        assert claimed_a is not None and claimed_b is not None
-        assert claimed_a[0].id != claimed_b[0].id
+    first = queue.claim()
+    second = queue.claim()
+    assert first is not None and second is not None
+    assert first.id != second.id
 
 
-def test_expired_lease_is_reclaimed_and_backoff_hides_the_retry(session, user):
+def test_expired_lease_is_reclaimed(session, user):
     job = enqueue(session, job_type="noop", user_id=user.id, payload={})
     session.commit()
-    claimed, token = claim_next(session)
-    claimed.lease_until = utcnow() - timedelta(seconds=1)
-    session.add(claimed)
+    claimed = queue.claim()
+    _expire_lease(session, claimed.id)
+    queue.requeue_stale()
+    again = queue.claim()
+    assert again is not None and again.id == job.id
+    assert again.lease_token != claimed.lease_token
+
+
+def test_crash_retries_later_with_backoff(session, user, monkeypatch):
+    def boom(job):
+        raise RuntimeError("model down")
+
+    monkeypatch.setitem(handlers.HANDLERS, "noop", handlers._with_session(lambda s, j: boom(j)))
+    enqueue(session, job_type="noop", user_id=user.id, payload={})
     session.commit()
-    again, token_2 = claim_next(session)
-    assert again.id == job.id
-    assert token_2 != token
-    retry_later(session, again.id, token_2, "TRANSIENT", "later")
-    assert claim_next(session) is None
+    job = run_queued(session)
+    assert public_state(job) == "queued"
+    assert job.error_code == "GENERATION_UNAVAILABLE"
+    assert job.progress["stage"] == "retry"
+    assert job.run_after > utcnow() + timedelta(seconds=15)
+    assert queue.claim() is None  # the backoff hides the retry
 
 
-def test_renew_lease_extends_until_and_detects_steal(session, user):
-    from app.core.errors import AppError
-    from app.features.platform.jobs import renew_lease
+def test_terminal_error_fails_at_once(session, user, monkeypatch):
+    def refuse(session_, job):
+        raise AppError("TOPIC_REJECTED", "Not a topic", 422, details={"terminal": True})
 
-    job = enqueue(session, job_type="noop", user_id=user.id, payload={})
+    monkeypatch.setitem(handlers.HANDLERS, "noop", handlers._with_session(refuse))
+    enqueue(session, job_type="noop", user_id=user.id, payload={})
     session.commit()
-    claimed, token = claim_next(session)
-    original_until = claimed.lease_until
-    claimed.lease_until = utcnow() - timedelta(seconds=1)
-    session.add(claimed)
-    session.commit()
+    job = run_queued(session)
+    assert public_state(job) == "failed"
+    assert job.error_code == "TOPIC_REJECTED"
+    assert job.progress == handlers.FAILED_PROGRESS
 
+
+def test_renew_lease_extends_and_detects_steal(session, user):
+    enqueue(session, job_type="noop", user_id=user.id, payload={})
+    session.commit()
+    claimed = queue.claim()
+    _expire_lease(session, claimed.id)
+
+    claimed.progress = {"stage": "generate", "message": "…", "fraction": 0.4}
     renew_lease(session, claimed)
-    session.refresh(claimed)
-    assert claimed.lease_token == token
-    assert claimed.lease_until is not None
-    assert claimed.lease_until > original_until
-    assert claimed.lease_until > utcnow()
+    row = session.connection().execute(
+        jobs_table.select().where(jobs_table.c.id == claimed.id)
+    ).mappings().one()
+    assert row["locked_until"] > utcnow()
+    assert get_job(session, claimed.id).progress["stage"] == "generate"
 
-    # Another worker steals after the lease lapses again.
-    claimed.lease_until = utcnow() - timedelta(seconds=1)
-    session.add(claimed)
-    session.commit()
-    stolen, token_2 = claim_next(session)
-    assert stolen.id == job.id
-    assert token_2 != token
-
-    # First worker still thinks it owns `token`; renew must refuse without clobbering.
-    stolen.lease_token = token
-    try:
-        renew_lease(session, stolen)
-        raised = False
-    except AppError as exc:
-        raised = True
-        assert exc.code == "JOB_LEASE_LOST"
-    assert raised
-    session.refresh(stolen)
-    assert stolen.lease_token == token_2
+    # Another worker takes the job after the lease lapses; the first may not write any more.
+    _expire_lease(session, claimed.id)
+    queue.requeue_stale()
+    stolen = queue.claim()
+    assert stolen is not None and stolen.id == claimed.id
+    with pytest.raises(LeaseLost):
+        renew_lease(session, claimed)

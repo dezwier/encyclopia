@@ -1,11 +1,11 @@
 """Ranking affinity, job scores, and daily cron enqueue."""
 
 import pytest
+from jobs_helpers import all_jobs
 
 from app.core.config import get_settings
 from app.features.content.models import KnowledgeBit
 from app.features.knowledge_graph.node_models import KnowledgeEdge, KnowledgeNode
-from app.features.platform.models import GenerationJob
 from app.features.ranking.affinity import recency, score_user_tiles
 from app.features.ranking.cron_run import cron_run_payload, run_daily_cron
 from app.features.ranking.job_scores import learn_job_scores, neighbor_job_scores
@@ -134,10 +134,8 @@ def test_cron_enqueues_and_persists(session, user):
     assert run.status == "succeeded"
     assert len(run.neighbor_jobs) >= 1
     assert len(run.learn_jobs) >= 1
-    from sqlmodel import select
 
-    jobs = list(session.exec(select(GenerationJob)).all())
-    types = {j.type for j in jobs}
+    types = {j.kind for j in all_jobs(session)}
     assert "expand_neighborhood" in types
     assert "expand_content" in types
 

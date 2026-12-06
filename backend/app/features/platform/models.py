@@ -3,52 +3,15 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Column, DateTime, Index, text
-from sqlalchemy.dialects.postgresql import JSONB
+from lfd_jobs.queue import jobs_table
+from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, SQLModel
 
 from app.core.time import utcnow
 
 
-class GenerationJob(SQLModel, table=True):
-    __tablename__ = "generation_jobs"
-    __table_args__ = (
-        Index("ix_generation_jobs_claim", "state", "lease_until"),
-        Index(
-            "uq_generation_jobs_user_key",
-            "user_id",
-            "idempotency_key",
-            unique=True,
-            postgresql_where=text("idempotency_key IS NOT NULL AND user_id IS NOT NULL"),
-        ),
-        Index(
-            "uq_generation_jobs_system_key",
-            "idempotency_key",
-            unique=True,
-            postgresql_where=text("idempotency_key IS NOT NULL AND user_id IS NULL"),
-        ),
-    )
-
-    id: UUID = Field(default_factory=uuid4, primary_key=True)
-    user_id: UUID | None = Field(default=None, foreign_key="users.id", index=True)
-    type: str
-    state: str = "queued"
-    payload: dict = Field(default_factory=dict, sa_column=Column(JSONB, nullable=False))
-    result: dict | None = Field(default=None, sa_column=Column(JSONB, nullable=True))
-    progress: dict = Field(default_factory=dict, sa_column=Column(JSONB, nullable=False))
-    attempts: int = 0
-    max_attempts: int = 3
-    lease_until: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
-    lease_token: UUID | None = None
-    idempotency_key: str | None = None
-    error_code: str | None = None
-    error_message: str | None = None
-    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
-    updated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
-
-
 class GenerationJobWatcher(SQLModel, table=True):
-    """Users who care about a shared expand job (badge / job list)."""
+    """Users who care about a shared job (badge / job list). The job itself is an lfd_jobs row."""
 
     __tablename__ = "generation_job_watchers"
     __table_args__ = (
@@ -57,7 +20,7 @@ class GenerationJobWatcher(SQLModel, table=True):
     )
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
-    job_id: UUID = Field(foreign_key="generation_jobs.id", index=True)
+    job_id: str = Field(max_length=36, index=True)  # lfd_jobs.id
     user_id: UUID = Field(foreign_key="users.id", index=True)
     node_id: UUID = Field(foreign_key="knowledge_nodes.id", index=True)
     title: str = Field(default="", max_length=512)
@@ -69,3 +32,7 @@ class WorkerHeartbeat(SQLModel, table=True):
 
     id: str = Field(primary_key=True)
     beat_at: datetime = Field(sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+# The shared queue's table, so SQLModel.metadata (Alembic, tests) knows it.
+LfdJobs = jobs_table(SQLModel.metadata)

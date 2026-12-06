@@ -2,6 +2,7 @@
 
 import io
 
+from jobs_helpers import run_queued
 from PIL import Image
 from sqlmodel import func, select
 
@@ -9,9 +10,7 @@ from app.features.content.models import KnowledgeBit
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.pack_models import KnowledgePackImage
 from app.features.platform.image_llm import build_pack_image_prompt, get_image_llm
-from app.features.platform.jobs import claim_next
-from app.features.platform.models import GenerationJob
-from app.workers.handlers import handle
+from app.features.platform.jobs import public_state
 
 
 def _valid_png() -> bytes:
@@ -20,13 +19,7 @@ def _valid_png() -> bytes:
     return buf.getvalue()
 
 
-def _run_queued(session):
-    claimed = claim_next(session)
-    assert claimed is not None
-    job, token = claimed
-    handle(job.id, token)
-    session.expire_all()
-    return session.get(GenerationJob, job.id)
+_run_queued = run_queued
 
 
 def _add_pack(session, node_id, *, pack_index: int = 1):
@@ -106,7 +99,7 @@ def test_pack_image_generate_and_learning_next_fallback(client, auth, session):
 
     job = _run_queued(session)
     assert job is not None
-    assert job.state == "succeeded"
+    assert public_state(job) == "succeeded"
     assert job.result["pack_index"] == 1
     assert job.result["image_url"] == f"/knowledge/nodes/{node.id}/packs/1/image/file"
 

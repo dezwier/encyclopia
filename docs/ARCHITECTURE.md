@@ -19,7 +19,7 @@ flowchart LR
 
 All LLM calls go to OpenAI (`gpt-5-mini` by default) through the shared `lfd-llm`, which records tokens and cost per call in `lfd_llm_usage` and enforces `LLM_DAILY_LIMIT_USD`. Topic images use OpenAI Images (`generate_image` job). Uploaded topic images skip the worker and write full + thumb bytes on the knowledge node immediately. Atom images use the same model (`generate_pack_image`, coalesced per `node_id`+`pack_index`) with the topic style prompt plus the atom learn bit; uploads write to `knowledge_pack_images`. Profile photos are uploaded to `users.photo_bytes` and served at `/me/photo`. Today each topic has one iconic image plus optional per-atom overrides on learn cards; a multi-visual gallery (testing variants) is anticipated but not implemented.
 
-A separate Railway **cron** service (`python -m app.cron`, schedule `0 6 * * *`) ranks tiles from user–tile affinity and enqueues top neighbor/learn jobs into `generation_jobs`. It does not call the LLM; the always-on worker runs those jobs.
+A separate Railway **cron** service (`python -m app.cron`, schedule `0 6 * * *`) ranks tiles from user–tile affinity and enqueues top neighbor/learn jobs into `lfd_jobs`. It does not call the LLM; the always-on worker runs those jobs.
 
 ## Expand orchestrator
 
@@ -65,5 +65,5 @@ flowchart TD
 - `users`
 - `knowledge_nodes`, `knowledge_edges`, `knowledge_bits`, `knowledge_pack_images`
 - `knowledge_requests`, `knowledge_request_nodes`
-- `generation_jobs`, `generation_job_watchers`, `llm_usage`, `worker_heartbeats`
+- `lfd_jobs` (the shared lfd-jobs queue: a job's status, progress, result, error and lease live only here; subject `node:<id>`), `generation_job_watchers` (who follows a job), `llm_usage`, `worker_heartbeats`
 - `user_topic_events`, `user_pack_reviews`, `cron_runs`

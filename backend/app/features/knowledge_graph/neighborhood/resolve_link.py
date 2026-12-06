@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlalchemy import func, or_
 from sqlalchemy.orm import load_only
 from sqlmodel import Session, col, select
@@ -17,8 +18,8 @@ from app.features.knowledge_graph.neighborhood.constants import (
 )
 from app.features.knowledge_graph.node_models import KnowledgeEdge, KnowledgeNode
 from app.features.platform.llm import assert_user_quota
-from app.features.platform.models import GenerationJob
 from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
+
 
 def ensure_focus_node(session: Session, *, topic: str | None = None, node_id: UUID | None = None) -> KnowledgeNode:
     if node_id is not None:
@@ -235,7 +236,7 @@ def _match_topics_batch(
 def _link_resolved_batch(
     session: Session,
     *,
-    job: GenerationJob,
+    job: Job,
     llm,
     user_id: UUID,
     focus: KnowledgeNode,

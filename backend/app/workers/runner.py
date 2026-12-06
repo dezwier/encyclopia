@@ -2,37 +2,17 @@ from __future__ import annotations
 
 import logging
 
-from lfd_jobs import run_worker
+from lfd_jobs.queue import queue_step, run_queue_worker
 from sqlmodel import Session
 
 from app.core.config import get_settings
 from app.core.db import engine
-from app.core.errors import AppError
 from app.core.time import utcnow
-from app.features.platform.jobs import claim_next, retry_later
+from app.features.platform.jobs import queue
 from app.features.platform.models import WorkerHeartbeat
-from app.workers.handlers import handle
+from app.workers.handlers import HANDLERS
 
-logger = logging.getLogger(__name__)
-
-
-def run_once() -> bool:
-    with Session(engine, expire_on_commit=False) as session:
-        claimed = claim_next(session)
-    if claimed is None:
-        return False
-    job, token = claimed
-    try:
-        handle(job.id, token)
-    except AppError as exc:
-        with Session(engine, expire_on_commit=False) as session:
-            retry_later(session, job.id, token, exc.code, exc.message)
-        logger.info("job %s failed: %s", job.id, exc.code)
-    except Exception as exc:
-        with Session(engine, expire_on_commit=False) as session:
-            retry_later(session, job.id, token, "GENERATION_UNAVAILABLE", str(exc))
-        logger.exception("job %s crashed", job.id)
-    return True
+run_once = queue_step(queue, HANDLERS)
 
 
 def process_until_idle(max_jobs: int = 50) -> int:
@@ -56,4 +36,10 @@ def beat() -> None:
 def run_forever() -> None:
     """One job at a time; scale with Railway worker replicas. Stops cleanly on deploys."""
     logging.basicConfig(level=logging.INFO)
-    run_worker([run_once], heartbeat=beat, idle_seconds=get_settings().job_idle_seconds, name="encyclopia-worker")
+    run_queue_worker(
+        queue,
+        HANDLERS,
+        heartbeat=beat,
+        idle_seconds=get_settings().job_idle_seconds,
+        name="encyclopia-worker",
+    )

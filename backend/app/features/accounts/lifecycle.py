@@ -11,13 +11,14 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from app.features.accounts.models import User
 from app.features.content.models import QuizBitFeedback
 from app.features.knowledge_graph.node_models import KnowledgeRequest, KnowledgeRequestNode
-from app.features.platform.models import GenerationJob, GenerationJobWatcher
+from app.features.platform.jobs import release_user_jobs
+from app.features.platform.models import GenerationJobWatcher
 from app.features.reviews.models import UserPackReview
 from app.features.user_events.models import UserTopicEvent
 
@@ -36,12 +37,7 @@ def delete_user_data(session: Session, user_id: UUID) -> None:
 def delete_account(session: Session, user: User) -> None:
     """Delete the user's rows and the user; the caller deletes the Firebase user first."""
     delete_user_data(session, user.id)
-    # The idempotency key is per user; clearing it keeps the system-wide unique index valid.
-    session.exec(
-        update(GenerationJob)
-        .where(GenerationJob.user_id == user.id)
-        .values(user_id=None, idempotency_key=None)
-    )
+    release_user_jobs(session, user.id)
     from app.features.platform.llm import get_llm
 
     get_llm().store.forget_user(user.id)

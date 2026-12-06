@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session
 
 from app.core import media
@@ -12,7 +13,6 @@ from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.resize import prepare_node_images
 from app.features.platform.jobs import active_job_for_node, enqueue, ensure_watcher
-from app.features.platform.models import GenerationJob
 
 
 def image_path_for(node_id: UUID, *, variant: str = "full") -> str:
@@ -122,7 +122,7 @@ def _enqueue(
     user: User,
     node: KnowledgeNode,
     regenerate: bool,
-) -> GenerationJob:
+) -> Job:
     existing = active_job_for_node(session, job_type="generate_image", node_id=node.id)
     if existing is not None:
         ensure_watcher(

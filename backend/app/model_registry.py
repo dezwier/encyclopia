@@ -10,8 +10,8 @@ from app.features.knowledge_graph.node_models import (
 )
 from app.features.node_image.pack_models import KnowledgePackImage
 from app.features.platform.models import (
-    GenerationJob,
     GenerationJobWatcher,
+    LfdJobs,
     WorkerHeartbeat,
 )
 from app.features.ranking.models import CronRun, RankingConfig
@@ -22,8 +22,8 @@ from app.features.user_events.models import UserTopicEvent
 def register_models() -> None:
     _ = (
         User,
-        GenerationJob,
         GenerationJobWatcher,
+        LfdJobs,
         WorkerHeartbeat,
         KnowledgeNode,
         KnowledgeEdge,

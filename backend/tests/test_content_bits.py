@@ -1,22 +1,14 @@
 """Shared learn / example / check packs content jobs."""
 
-from sqlmodel import func, select
+
+from jobs_helpers import job_count, run_queued
 
 from app.features.content.models import KnowledgeBit
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.content_llm import build_content_prompt, normalize_bits
-from app.features.platform.jobs import claim_next
-from app.features.platform.models import GenerationJob
-from app.workers.handlers import handle
+from app.features.platform.jobs import public_state
 
-
-def _run_queued(session):
-    claimed = claim_next(session)
-    assert claimed is not None
-    job, token = claimed
-    handle(job.id, token)
-    session.expire_all()
-    return session.get(GenerationJob, job.id)
+_run_queued = run_queued
 
 
 def _kinds(pack: dict) -> set[str]:
@@ -35,7 +27,7 @@ def test_content_get_never_enqueues(client, auth, session):
     assert body["pack_count"] == 0
     assert body["packs"] == []
     assert body["completed_packs"] == []
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 0
+    assert job_count(session) == 0
 
 
 def test_content_expand_generates_five_bits(client, auth, session):
@@ -55,7 +47,7 @@ def test_content_expand_generates_five_bits(client, auth, session):
 
     job = _run_queued(session)
     assert job is not None
-    assert job.state == "succeeded"
+    assert public_state(job) == "succeeded"
 
     ready = client.get(f"/api/v1/knowledge/nodes/{node.id}/content", headers=auth)
     assert ready.status_code == 200
@@ -98,7 +90,7 @@ def test_content_expand_coalesces_and_skips_when_complete(client, auth, other_au
     assert first.status_code == 202
     assert second.status_code == 202
     assert first.json()["job_id"] == second.json()["job_id"]
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 1
+    assert job_count(session) == 1
 
     _run_queued(session)
     again = client.post(
@@ -109,7 +101,7 @@ def test_content_expand_coalesces_and_skips_when_complete(client, auth, other_au
     assert again.status_code == 200
     assert again.json()["incomplete"] is False
     assert again.json().get("job_id") is None
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 1
+    assert job_count(session) == 1
 
 
 def test_content_legacy_learn_plus_one_check_is_complete(client, auth, session):
@@ -189,7 +181,7 @@ def test_content_new_pack_after_complete(client, auth, session):
     assert second.json()["pack_index"] == 2
     job = _run_queued(session)
     assert job is not None
-    assert job.state == "succeeded"
+    assert public_state(job) == "succeeded"
 
     ready = client.get(f"/api/v1/knowledge/nodes/{node.id}/content", headers=auth)
     body = ready.json()

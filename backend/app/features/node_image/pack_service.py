@@ -4,24 +4,24 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlmodel import Session, col, select
+from lfd_jobs.queue import Job
+from sqlmodel import Session, select
 
+from app.core import media
 from app.core.errors import AppError, not_found
 from app.features.accounts.models import User
 from app.features.content.models import DEFAULT_BAND, RECIPE_VERSION, KnowledgeBit
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.pack_models import KnowledgePackImage
-from app.core import media
 from app.features.node_image.resize import prepare_node_images
 from app.features.node_image.service import has_image as node_has_image
 from app.features.node_image.service import image_path_for as node_image_path_for
 from app.features.node_image.service import thumb_path_for as node_thumb_path_for
 from app.features.platform.jobs import (
-    ACTIVE_JOB_STATES,
+    active_jobs_for_node,
     enqueue,
     ensure_watcher,
 )
-from app.features.platform.models import GenerationJob
 
 
 def pack_image_path_for(node_id: UUID, pack_index: int, *, variant: str = "full") -> str:
@@ -229,21 +229,9 @@ def pack_image_or_generate(
     return image_for_pack(session, node_id, pack_index), 200
 
 
-def active_pack_image_jobs(session: Session, node_id: UUID) -> list[GenerationJob]:
+def active_pack_image_jobs(session: Session, node_id: UUID) -> list[Job]:
     """All in-flight pack-image jobs for a node (any pack_index)."""
-    nid = str(node_id)
-    rows = session.exec(
-        select(GenerationJob)
-        .where(GenerationJob.type == "generate_pack_image")
-        .where(col(GenerationJob.state).in_(sorted(ACTIVE_JOB_STATES)))
-        .order_by(col(GenerationJob.created_at).desc())
-    ).all()
-    out: list[GenerationJob] = []
-    for job in rows:
-        payload = job.payload or {}
-        if payload.get("node_id") == nid:
-            out.append(job)
-    return out
+    return active_jobs_for_node(session, job_type="generate_pack_image", node_id=node_id)
 
 
 def active_pack_image_job(
@@ -251,7 +239,7 @@ def active_pack_image_job(
     *,
     node_id: UUID,
     pack_index: int,
-) -> GenerationJob | None:
+) -> Job | None:
     for job in active_pack_image_jobs(session, node_id):
         payload = job.payload or {}
         try:
@@ -269,7 +257,7 @@ def _enqueue(
     node: KnowledgeNode,
     pack_index: int,
     regenerate: bool,
-) -> GenerationJob:
+) -> Job:
     existing = active_pack_image_job(session, node_id=node.id, pack_index=pack_index)
     if existing is not None:
         ensure_watcher(

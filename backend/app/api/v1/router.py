@@ -24,12 +24,14 @@ from app.features.accounts.photo import (
 from app.features.accounts.profile import merge_profile_prefs, profile_fields
 from app.features.content.service import content_for_node, content_or_expand
 from app.features.knowledge_graph.graph import focus_or_enqueue, graph_for_focus
+from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.knowledge_graph.node_ops import delete_knowledge_node, update_knowledge_node
 from app.features.knowledge_graph.preferences import (
     merge_neighborhood_prefs,
     neighborhood_counts,
 )
 from app.features.knowledge_graph.search import search_nodes
+from app.features.learning.service import learning_next
 from app.features.node_image.pack_service import (
     image_bytes_for_pack,
     image_for_pack,
@@ -42,10 +44,16 @@ from app.features.node_image.service import (
     image_or_generate,
 )
 from app.features.node_image.upload import upload_node_image
-from app.features.platform.jobs import list_and_watch_node_jobs, list_watched_jobs, user_watches_job
-from app.features.platform.models import GenerationJob
-from app.features.knowledge_graph.node_models import KnowledgeNode
-from app.features.learning.service import learning_next
+from app.features.platform.jobs import (
+    get_job as get_generation_job,
+)
+from app.features.platform.jobs import (
+    job_owner_id,
+    list_and_watch_node_jobs,
+    list_watched_jobs,
+    public_state,
+    user_watches_job,
+)
 from app.features.reviews.service import distribution_for_user, due_reviews, submit_review
 from app.features.user_events.affinity import topic_affinity
 from app.features.user_events.service import record_events
@@ -440,25 +448,25 @@ def list_node_jobs(
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: UUID, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
-    job = session.get(GenerationJob, job_id)
+    job = get_generation_job(session, job_id)
     if job is None:
         raise not_found("Job not found")
     if (
-        job.user_id != user.id
+        job_owner_id(job) != user.id
         and not user.is_admin
         and not user_watches_job(session, job_id=job.id, user_id=user.id)
     ):
         raise forbidden()
     focus_id = (job.payload or {}).get("focus_id")
     return {
-        "id": str(job.id),
-        "type": job.type,
-        "state": job.state,
+        "id": job.id,
+        "type": job.kind,
+        "state": public_state(job),
         "progress": job.progress,
         "result": job.result,
         "focus_node_id": str(focus_id) if focus_id else None,
         "error_code": job.error_code,
-        "error_message": job.error_message,
+        "error_message": job.error,
         "attempts": job.attempts,
     }
 

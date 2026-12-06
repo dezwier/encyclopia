@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, select
 
 from app.features.knowledge_graph.identity import same_topic
@@ -15,9 +16,9 @@ from app.features.knowledge_graph.node_models import (
     KnowledgeRequestNode,
 )
 from app.features.platform.jobs import renew_lease
-from app.features.platform.models import GenerationJob
 
-def consolidate_near_duplicates(session: Session, job: GenerationJob | None = None) -> int:
+
+def consolidate_near_duplicates(session: Session, job: Job | None = None) -> int:
     """Merge existing same_topic nodes into one canonical row. Returns merges performed."""
     rows = list(session.exec(select(KnowledgeNode).order_by(KnowledgeNode.created_at, KnowledgeNode.name)).all())
     if len(rows) < 2:

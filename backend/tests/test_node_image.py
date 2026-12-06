@@ -1,22 +1,14 @@
 """Shared topic image generation jobs."""
 
-from sqlmodel import func, select
+
+from jobs_helpers import job_count, run_queued
 
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.image_llm import build_topic_image_prompt, get_image_llm
-from app.features.platform.jobs import claim_next
+from app.features.platform.jobs import public_state
 from app.features.platform.llm import get_llm
-from app.features.platform.models import GenerationJob
-from app.workers.handlers import handle
 
-
-def _run_queued(session):
-    claimed = claim_next(session)
-    assert claimed is not None
-    job, token = claimed
-    handle(job.id, token)
-    session.expire_all()
-    return session.get(GenerationJob, job.id)
+_run_queued = run_queued
 
 
 def test_image_get_never_enqueues(client, auth, session):
@@ -29,7 +21,7 @@ def test_image_get_never_enqueues(client, auth, session):
     body = response.json()
     assert body["incomplete"] is True
     assert body["image_url"] is None
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 0
+    assert job_count(session) == 0
 
 
 def test_image_generate_persists_png_and_usage(client, auth, session):
@@ -48,7 +40,7 @@ def test_image_generate_persists_png_and_usage(client, auth, session):
 
     job = _run_queued(session)
     assert job is not None
-    assert job.state == "succeeded"
+    assert public_state(job) == "succeeded"
     assert job.result["image_url"] == f"/knowledge/nodes/{node.id}/image/file"
 
     ready = client.get(f"/api/v1/knowledge/nodes/{node.id}/image", headers=auth)
@@ -126,7 +118,7 @@ def test_image_generate_coalesces(client, auth, other_auth, session):
     assert first.status_code == 202
     assert second.status_code == 202
     assert first.json()["job_id"] == second.json()["job_id"]
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 1
+    assert job_count(session) == 1
 
 
 def test_image_prompt_and_costs():

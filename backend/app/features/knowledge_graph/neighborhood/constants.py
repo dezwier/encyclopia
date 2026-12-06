@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, select
 
 from app.features.knowledge_graph.node_models import KnowledgeEdge
 from app.features.platform.jobs import renew_lease
-from app.features.platform.models import GenerationJob
 
 RELATION_PARENT = "parent"
 RELATION_CHILD = "child"
@@ -57,7 +57,7 @@ def is_complete(session: Session, focus_id: UUID, counts: dict[str, int]) -> boo
     return sum(have.get(bucket, 0) for bucket in BUCKET_RELATION) >= total
 
 
-def set_progress(session: Session, job: GenerationJob, *, stage: str, message: str, fraction: float) -> None:
+def set_progress(session: Session, job: Job, *, stage: str, message: str, fraction: float) -> None:
     job.progress = {"stage": stage, "message": message, "fraction": max(0.0, min(1.0, fraction))}
     # Renew while reporting progress so a second worker cannot restart the same job mid-flight.
     renew_lease(session, job)

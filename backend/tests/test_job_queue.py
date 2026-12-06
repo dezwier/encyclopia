@@ -1,19 +1,11 @@
 """Shared expand coalesce and watched job list."""
 
+from jobs_helpers import job_count, run_queued
 from sqlmodel import func, select
 
-from app.features.platform.jobs import claim_next
-from app.features.platform.models import GenerationJob, GenerationJobWatcher
-from app.workers.handlers import handle
+from app.features.platform.models import GenerationJobWatcher
 
-
-def _run_queued(session):
-    claimed = claim_next(session)
-    assert claimed is not None
-    job, token = claimed
-    handle(job.id, token)
-    session.expire_all()
-    return session.get(GenerationJob, job.id)
+_run_queued = run_queued
 
 
 def test_two_users_coalesce_same_expand_job(client, auth, other_auth, session):
@@ -31,7 +23,7 @@ def test_two_users_coalesce_same_expand_job(client, auth, other_auth, session):
     assert second.json()["job_id"] == job_id
     assert second.json()["focus_node_id"] == focus_id
 
-    jobs = session.exec(select(func.count()).select_from(GenerationJob)).one()
+    jobs = job_count(session)
     assert jobs == 1
     watchers = session.exec(select(func.count()).select_from(GenerationJobWatcher)).one()
     assert watchers == 2
@@ -114,7 +106,7 @@ def test_different_job_types_parallel_same_type_coalesces(client, auth, other_au
     )
     assert again.status_code == 202
     assert again.json()["job_id"] == content_job
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 3
+    assert job_count(session) == 3
 
     listed = client.get(f"/api/v1/knowledge/nodes/{node_id}/jobs", headers=other_auth)
     assert listed.status_code == 200

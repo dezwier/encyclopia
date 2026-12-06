@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, col, select
 
 from app.core.errors import AppError, not_found
@@ -19,7 +20,6 @@ from app.features.content.models import (
 )
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.jobs import enqueue, ensure_watcher
-from app.features.platform.models import GenerationJob
 
 
 def _present_kinds(rows: list[KnowledgeBit]) -> set[str]:
@@ -510,7 +510,7 @@ def _enqueue(
     recipe_version: int,
     pack_index: int,
     missing: list[str],
-) -> GenerationJob:
+) -> Job:
     from app.features.platform.jobs import active_job_for_node
 
     # One content job per node at a time (any pack / any user).

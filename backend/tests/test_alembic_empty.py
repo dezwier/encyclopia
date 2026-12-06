@@ -41,7 +41,8 @@ def test_alembic_upgrade_on_empty_database():
     assert "knowledge_bits" in tables
     assert "user_topic_events" in tables
     assert "users" in tables
-    assert "generation_jobs" in tables
+    assert "lfd_jobs" in tables
+    assert "generation_jobs" not in tables
     assert "concepts" not in tables
     assert "edges" not in tables
     assert "graphs" not in tables

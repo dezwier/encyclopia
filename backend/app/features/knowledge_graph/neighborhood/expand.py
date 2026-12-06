@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, select
 
 from app.features.knowledge_graph.identity import canonical_key_for
@@ -13,7 +14,10 @@ from app.features.knowledge_graph.neighborhood.constants import (
     relation_counts,
     set_progress,
 )
-from app.features.knowledge_graph.neighborhood.dedupe import consolidate_near_duplicates, _merge_node_into
+from app.features.knowledge_graph.neighborhood.dedupe import (
+    _merge_node_into,
+    consolidate_near_duplicates,
+)
 from app.features.knowledge_graph.neighborhood.resolve_link import (
     _bucket_items,
     _link_resolved_batch,
@@ -29,16 +33,15 @@ from app.features.knowledge_graph.node_models import (
     KnowledgeRequest,
     KnowledgeRequestNode,
 )
-from app.features.platform.jobs import renew_lease
+from app.features.platform.jobs import job_owner_id, renew_lease
 from app.features.platform.llm import assert_user_quota
-from app.features.platform.models import GenerationJob
 from app.features.platform.neighborhood_llm import BUCKETS, parse_uuid
 
 
-def expand_neighborhood(session: Session, job: GenerationJob) -> dict:
+def expand_neighborhood(session: Session, job: Job) -> dict:
     """Scenarios: existing focus → under-budget; new topic → retrieve+sameness → under-budget or neighbor."""
     payload = job.payload or {}
-    user_id = job.user_id or parse_uuid(payload.get("requested_by"))
+    user_id = job_owner_id(job) or parse_uuid(payload.get("requested_by"))
     if user_id is None:
         from app.features.platform.models import GenerationJobWatcher
 
@@ -111,8 +114,7 @@ def expand_neighborhood(session: Session, job: GenerationJob) -> dict:
 
     if focus_id is not None and focus.id != focus_id:
         job.payload = {**(job.payload or {}), "focus_id": str(focus.id)}
-        session.add(job)
-    session.commit()
+    renew_lease(session, job)
 
     # Under-budget check (scenarios 4 / 5 complete → Done).
     have_before = relation_counts(session, focus.id)

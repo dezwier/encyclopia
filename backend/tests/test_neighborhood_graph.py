@@ -1,21 +1,16 @@
-from uuid import UUID
 
+from uuid import uuid4
+
+from jobs_helpers import job_count, run_queued
+from lfd_jobs.queue import Job
+from sqlalchemy import update
 from sqlmodel import func, select
 
 from app.features.knowledge_graph.node_models import KnowledgeEdge, KnowledgeNode
 from app.features.knowledge_graph.preferences import neighborhood_counts
-from app.features.platform.jobs import claim_next
-from app.features.platform.models import GenerationJob
-from app.workers.handlers import handle
+from app.features.platform.jobs import jobs_table, public_state
 
-
-def _run_queued(session):
-    claimed = claim_next(session)
-    assert claimed is not None
-    job, token = claimed
-    handle(job.id, token)
-    session.expire_all()
-    return session.get(GenerationJob, job.id)
+_run_queued = run_queued
 
 
 def test_preferences_neighborhood_is_global(client, auth, user, session):
@@ -89,7 +84,7 @@ def test_dinosaurs_expand_merge_and_bidirectional_edges(client, auth, session):
 
     job = _run_queued(session)
     assert job is not None
-    assert job.state == "succeeded"
+    assert public_state(job) == "succeeded"
     assert str(job.id) == job_id
 
     graph = client.get(f"/api/v1/knowledge/graph/{focus_id}", headers=auth)
@@ -117,13 +112,13 @@ def test_complete_neighborhood_skips_second_llm_job(client, auth, session):
     first = client.post("/api/v1/knowledge/focus", headers=auth, json={"topic": "dinosaurs", "expand": True})
     assert first.status_code == 202
     _run_queued(session)
-    before = session.exec(select(func.count()).select_from(GenerationJob)).one()
+    before = job_count(session)
 
     again = client.post("/api/v1/knowledge/focus", headers=auth, json={"topic": "dinosaurs", "expand": True})
     assert again.status_code == 200
     assert again.json()["focus_node_id"]
     assert "job_id" not in again.json() or again.json().get("nodes")
-    after = session.exec(select(func.count()).select_from(GenerationJob)).one()
+    after = job_count(session)
     assert after == before
 
 
@@ -134,18 +129,18 @@ def test_focus_without_expand_does_not_enqueue(client, auth, session):
     assert body["incomplete"] is True
     assert body.get("job_id") is None
     assert body["focus_node_id"]
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 0
+    assert job_count(session) == 0
 
     resumed = client.post("/api/v1/knowledge/focus", headers=auth, json={})
     assert resumed.status_code == 200
     assert resumed.json()["focus_node_id"] == body["focus_node_id"]
     assert resumed.json().get("job_id") is None
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 0
+    assert job_count(session) == 0
 
     by_id = client.get(f"/api/v1/knowledge/graph/{body['focus_node_id']}", headers=auth)
     assert by_id.status_code == 200
     assert by_id.json()["incomplete"] is True
-    assert session.exec(select(func.count()).select_from(GenerationJob)).one() == 0
+    assert job_count(session) == 0
 
 
 def test_resume_empty_and_latest(client, auth, other_auth, session):
@@ -190,7 +185,7 @@ def test_knowledge_nodes_autocomplete(client, auth, session):
     existing = client.get(f"/api/v1/knowledge/graph/{hit.json()['nodes'][0]['id']}", headers=auth)
     assert existing.status_code == 200
     assert existing.json()["focus_node_id"] == hit.json()["nodes"][0]["id"]
-    before = session.exec(select(func.count()).select_from(GenerationJob)).one()
+    before = job_count(session)
     assert before == 0
 
 
@@ -261,7 +256,7 @@ def test_delete_knowledge_node_cascades_atoms_and_progress(client, auth, session
     from app.features.content.models import KnowledgeBit
     from app.features.knowledge_graph.node_models import KnowledgeRequest, KnowledgeRequestNode
     from app.features.node_image.pack_models import KnowledgePackImage
-    from app.features.platform.models import GenerationJob, GenerationJobWatcher
+    from app.features.platform.models import GenerationJobWatcher
     from app.features.reviews.models import UserPackReview
     from app.features.user_events.models import UserTopicEvent
 
@@ -312,13 +307,13 @@ def test_delete_knowledge_node_cascades_atoms_and_progress(client, auth, session
             UserPackReview(user_id=user.id, node_id=node.id, pack_index=1, leitner_bin=1),
         ]
     )
-    job = GenerationJob(
-        type="expand_content",
-        state="succeeded",
+    job = Job(
+        id=str(uuid4()),
+        queue="default",
+        kind="expand_content",
+        status="completed",
         payload={"node_id": str(node.id)},
     )
-    session.add(job)
-    session.flush()
     session.add(
         GenerationJobWatcher(
             job_id=job.id,
@@ -539,7 +534,6 @@ def test_consolidate_merges_existing_near_duplicates(session, user):
 
 def test_expand_batches_sameness_into_one_match_topics_call(session, user):
     from app.features.knowledge_graph.neighborhood import expand_neighborhood
-    from app.features.platform.models import GenerationJob
 
     class BatchSpy:
         name = "fake"
@@ -597,10 +591,12 @@ def test_expand_batches_sameness_into_one_match_topics_call(session, user):
     focus = KnowledgeNode(name="Dinosaurs", name_key="dinosaurs", description=None)
     session.add(focus)
     session.commit()
-    job = GenerationJob(
-        type="expand_neighborhood",
-        state="running",
-        user_id=user.id,
+    job = Job(
+        id=str(uuid4()),
+        queue="default",
+        kind="expand_neighborhood",
+        status="running",
+        owner=str(user.id),
         payload={
             "focus_id": str(focus.id),
             "topic": "dinosaurs",
@@ -610,7 +606,6 @@ def test_expand_batches_sameness_into_one_match_topics_call(session, user):
             "extended": 12,
         },
     )
-    session.add(job)
     session.commit()
 
     import app.features.knowledge_graph.neighborhood as neighborhood_mod
@@ -641,7 +636,6 @@ def test_expand_batches_sameness_into_one_match_topics_call(session, user):
 def test_existing_focus_skips_focus_sameness_and_fills_deficit(session, user):
     """Scenario 3: known tile → under-budget → neighborhood with need/excludes; no focus sameness."""
     from app.features.knowledge_graph.neighborhood import expand_neighborhood
-    from app.features.platform.models import GenerationJob
 
     class Spy:
         name = "fake"
@@ -682,10 +676,12 @@ def test_existing_focus_skips_focus_sameness_and_fills_deficit(session, user):
     )
     session.commit()
 
-    job = GenerationJob(
-        type="expand_neighborhood",
-        state="running",
-        user_id=user.id,
+    job = Job(
+        id=str(uuid4()),
+        queue="default",
+        kind="expand_neighborhood",
+        status="running",
+        owner=str(user.id),
         payload={
             "focus_id": str(focus.id),
             "topic": "Dinosaurs",
@@ -695,7 +691,6 @@ def test_existing_focus_skips_focus_sameness_and_fills_deficit(session, user):
             "extended": 12,
         },
     )
-    session.add(job)
     session.commit()
 
     import app.features.knowledge_graph.neighborhood as neighborhood_mod
@@ -719,7 +714,6 @@ def test_existing_focus_skips_focus_sameness_and_fills_deficit(session, user):
 def test_new_topic_reuse_complete_skips_neighborhood(session, user):
     """Scenario 4: new request → retrieve/sameness → exists → budget met → Done."""
     from app.features.knowledge_graph.neighborhood import expand_neighborhood
-    from app.features.platform.models import GenerationJob
 
     class Spy:
         name = "fake"
@@ -758,10 +752,12 @@ def test_new_topic_reuse_complete_skips_neighborhood(session, user):
     )
     session.commit()
 
-    job = GenerationJob(
-        type="expand_neighborhood",
-        state="running",
-        user_id=user.id,
+    job = Job(
+        id=str(uuid4()),
+        queue="default",
+        kind="expand_neighborhood",
+        status="running",
+        owner=str(user.id),
         payload={
             "focus_id": str(provisional.id),
             "topic": "Dinosauria",
@@ -771,7 +767,6 @@ def test_new_topic_reuse_complete_skips_neighborhood(session, user):
             "extended": 12,
         },
     )
-    session.add(job)
     session.commit()
 
     import app.features.knowledge_graph.neighborhood as neighborhood_mod
@@ -837,17 +832,18 @@ def test_near_duplicate_titles_map_together(session, user):
 def test_expand_survives_focus_merged_away_during_resolve(session, user):
     """Consolidate may delete the job's focus_id; expand must follow the topic to the keeper."""
     from app.features.knowledge_graph.neighborhood import expand_neighborhood
-    from app.features.platform.models import GenerationJob
 
     keeper = KnowledgeNode(name="Dinosaurs", name_key="dinosaurs", description="Extinct reptiles.")
     drop = KnowledgeNode(name="Dinosaur", name_key="dinosaur", description=None)
     session.add_all([keeper, drop])
     session.commit()
 
-    job = GenerationJob(
-        type="expand_neighborhood",
-        state="running",
-        user_id=user.id,
+    job = Job(
+        id=str(uuid4()),
+        queue="default",
+        kind="expand_neighborhood",
+        status="running",
+        owner=str(user.id),
         payload={
             "focus_id": str(drop.id),
             "topic": "Dinosaur",
@@ -857,7 +853,6 @@ def test_expand_survives_focus_merged_away_during_resolve(session, user):
             "acquaintances": 4,
         },
     )
-    session.add(job)
     session.commit()
 
     result = expand_neighborhood(session, job)
@@ -878,11 +873,11 @@ def test_failed_expand_can_be_reenqueued(client, auth, session):
     first = client.post("/api/v1/knowledge/focus", headers=auth, json={"topic": "dinosaurs", "expand": True})
     assert first.status_code == 202
     job_id = first.json()["job_id"]
-    job = session.get(GenerationJob, UUID(job_id))
-    assert job is not None
-    job.state = "failed"
-    job.error_code = "GENERATION_UNAVAILABLE"
-    session.add(job)
+    session.connection().execute(
+        update(jobs_table)
+        .where(jobs_table.c.id == job_id)
+        .values(status="failed", error_code="GENERATION_UNAVAILABLE")
+    )
     session.commit()
 
     again = client.post("/api/v1/knowledge/focus", headers=auth, json={"topic": "dinosaurs", "expand": True})
@@ -890,4 +885,4 @@ def test_failed_expand_can_be_reenqueued(client, auth, session):
     assert again.json()["job_id"] != job_id
     fresh = _run_queued(session)
     assert fresh is not None
-    assert fresh.state == "succeeded"
+    assert public_state(fresh) == "succeeded"

@@ -168,7 +168,7 @@ Use SQL migrations with real foreign keys, uniques, `created_at`, provenance and
 | `review_events` | `id`, `review_item_id`, `attempt_id`, `rating`, `reviewed_at`, `scheduler_version`, `before_state JSONB`, `after_state JSONB` |
 | `migration_runs` | `id`, `user_id`, `from_release_id`, `to_release_id`, `proposal_id`, `status`, `created_at`, `completed_at`, `summary JSONB` |
 | `migration_items` | `migration_run_id`, `source_objective_id`, `target_objective_id`, `policy`, `transferred_evidence_ids JSONB`, `result`, `reason`, `needs_reassessment` |
-| `generation_jobs` | `id`, `user_id`, `type`, `state`, `payload JSONB`, `result JSONB`, `attempts`, `lease_until`, `idempotency_key`, `error_code`, timestamps |
+| `lfd_jobs` | shared lfd-jobs queue (learnfromdata `shared/jobs/SPEC.md`): `id`, `kind`, `subject` (`node:<id>`), `owner`, `status`, `payload`, `progress`, `result`, `error_code`, `error`, `attempts`, `dedupe_key`, lease, timestamps. The API shows states queued, running, succeeded, failed |
 | `llm_usage` | `user_id`, `job_id`, `task`, `provider`, `model`, `input_tokens`, `output_tokens`, `estimated_cost_usd`, `created_at` |
 | `audit_events` | `id`, `actor`, `action`, `entity_type`, `entity_id`, `before JSONB`, `after JSONB`, timestamp |
 

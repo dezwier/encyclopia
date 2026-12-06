@@ -9,7 +9,6 @@ from sqlmodel import Field, SQLModel
 
 from app.core.time import utcnow
 
-
 # Image blobs (a ~1-2 MB PNG and a JPEG thumb per row) are deferred: they load only when
 # read, so queries that list rows don't pull every image into the API's memory.
 _NODE_IMAGE = Column("image_bytes", LargeBinary, nullable=True)
@@ -56,7 +55,7 @@ class KnowledgeRequest(SQLModel, table=True):
     siblings: int = 3
     children: int = 4
     acquaintances: int = 4
-    job_id: UUID | None = Field(default=None, foreign_key="generation_jobs.id")
+    job_id: str | None = Field(default=None, max_length=36)  # lfd_jobs.id
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
 
 

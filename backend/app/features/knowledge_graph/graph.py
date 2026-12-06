@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
@@ -16,7 +17,6 @@ from app.features.knowledge_graph.neighborhood import (
 from app.features.knowledge_graph.node_models import KnowledgeNode, KnowledgeRequest
 from app.features.knowledge_graph.preferences import neighborhood_counts
 from app.features.platform.jobs import active_job_for_node, enqueue, ensure_watcher
-from app.features.platform.models import GenerationJob
 from app.features.user_events.service import record_focus
 
 
@@ -138,7 +138,7 @@ def _enqueue_expand(
     topic: str | None,
     counts: dict[str, int],
     from_existing_focus: bool = False,
-) -> GenerationJob:
+) -> Job:
     # One neighborhood expand per focus at a time (any budget / any user).
     existing = active_job_for_node(
         session, job_type="expand_neighborhood", node_id=focus.id

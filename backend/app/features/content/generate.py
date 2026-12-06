@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, select
 
 from app.core.errors import AppError
@@ -23,15 +24,15 @@ from app.features.content.service import (
 from app.features.knowledge_graph.neighborhood import set_progress
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.content_llm import get_content_llm
-from app.features.platform.jobs import renew_lease
+from app.features.platform.jobs import job_owner_id, renew_lease
 from app.features.platform.llm import assert_user_quota
-from app.features.platform.models import GenerationJob, GenerationJobWatcher
+from app.features.platform.models import GenerationJobWatcher
 from app.features.platform.neighborhood_llm import parse_uuid
 
 
-def expand_content(session: Session, job: GenerationJob) -> dict:
+def expand_content(session: Session, job: Job) -> dict:
     payload = job.payload or {}
-    user_id = job.user_id or parse_uuid(payload.get("requested_by"))
+    user_id = job_owner_id(job) or parse_uuid(payload.get("requested_by"))
     if user_id is None:
         watcher = session.exec(
             select(GenerationJobWatcher).where(GenerationJobWatcher.job_id == job.id)

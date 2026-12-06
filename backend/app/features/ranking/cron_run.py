@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from lfd_jobs.queue import Job
 from sqlmodel import Session, col, select
 
 from app.core.config import Settings
 from app.core.time import utcnow
 from app.features.content.models import DEFAULT_BAND, RECIPE_VERSION
 from app.features.knowledge_graph.preferences import min_per_bucket, neighborhood_counts
-from app.features.platform.jobs import enqueue, ensure_watcher
-from app.features.platform.models import GenerationJob
+from app.features.platform.jobs import enqueue, ensure_watcher, get_job, public_state
 from app.features.platform.neighborhood_llm import parse_uuid
 from app.features.ranking.affinity import aggregate_tile_affinity, weights_snapshot
 from app.features.ranking.job_scores import learn_job_scores, neighbor_job_scores
@@ -282,11 +282,11 @@ def _enrich_job_rows(
         if job_id is None:
             out.append(item)
             continue
-        job = session.get(GenerationJob, job_id)
+        job = get_job(session, job_id)
         if job is None:
             out.append(item)
             continue
-        item["job_state"] = job.state
+        item["job_state"] = public_state(job)
         result = job.result if isinstance(job.result, dict) else {}
         if job_type == "expand_neighborhood" and "neighbors_added" in result:
             try:
@@ -307,7 +307,7 @@ def _enrich_job_rows(
 def _watch_enqueued(
     session: Session,
     *,
-    job: GenerationJob | None,
+    job: Job | None,
     watcher_user_id: UUID | None,
     node_id: UUID,
     title: str,

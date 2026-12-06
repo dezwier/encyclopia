@@ -1,11 +1,11 @@
 """Shared account spec: session exchange, delete data, delete account."""
 
+from jobs_helpers import all_jobs
 from lfd_account import Claims
 from sqlmodel import select
 
 from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode, KnowledgeRequest
-from app.features.platform.models import GenerationJob
 from app.features.user_events.models import UserTopicEvent
 
 
@@ -77,5 +77,5 @@ def test_delete_account_removes_user_and_firebase_user(client, auth, session, us
     assert session.get(User, user_id) is None
     assert deleted == [uid]
     assert session.exec(select(KnowledgeNode)).all() != []
-    assert all(job.user_id is None for job in session.exec(select(GenerationJob)).all())
+    assert all(job.owner is None for job in all_jobs(session))
     assert client.get("/api/v1/me", headers=auth).status_code == 401
