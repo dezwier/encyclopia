@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     openai_image_size: str = "1024x1024"
     cors_origins: str = "http://localhost:8080"
     sentry_dsn: str = ""
-    llm_daily_tokens_user_limit: int = 1_000_000
+    # One user's AI spend per UTC day; 0 turns the cap off.
+    llm_user_daily_limit_usd: float = 1.0
     # All of Encyclopia stops calling OpenAI for the rest of the UTC day at this spend.
     llm_daily_limit_usd: float = 3.0
     graph_expansion_max_nodes: int = 80

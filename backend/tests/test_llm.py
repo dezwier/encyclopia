@@ -39,13 +39,12 @@ def openai_llm(monkeypatch):
     return install
 
 
-def test_user_token_quota(session, user, monkeypatch):
-    monkeypatch.setattr(llm_module.get_settings(), "llm_daily_tokens_user_limit", 100)
+def test_user_daily_allowance(session, user):
     assert_user_quota(session, user.id)
-    get_llm().store.record(Usage(feature="content", model="gpt-5-mini", user_id=str(user.id), input_tokens=100))
+    get_llm().store.record(Usage(feature="content", model="gpt-5-mini", user_id=str(user.id), cost_usd=1.0))
     with pytest.raises(AppError) as exc:
         assert_user_quota(session, user.id)
-    assert exc.value.code == "RATE_LIMITED"
+    assert exc.value.code == "RATE_LIMITED" and 0 < exc.value.details["retry_after"] <= 86400
 
 
 def test_daily_spend_cap(session, user):

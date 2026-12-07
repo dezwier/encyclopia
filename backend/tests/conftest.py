@@ -5,7 +5,7 @@ _url = os.environ.get("TEST_DATABASE_URL") or "postgresql://desiredewaele@localh
 os.environ["DATABASE_URL"] = _url.replace("postgres://", "postgresql://", 1).replace("postgresql://", "postgresql+psycopg://", 1)
 os.environ["SECRET_KEY"] = "test-secret-key-adaptive-mastery-32b"
 os.environ["ENVIRONMENT"] = "test"
-os.environ["LLM_DAILY_TOKENS_USER_LIMIT"] = "1000000"
+os.environ["LLM_USER_DAILY_LIMIT_USD"] = "1.0"
 os.environ["LLM_DAILY_LIMIT_USD"] = "3"
 os.environ["SENTRY_DSN"] = ""
 

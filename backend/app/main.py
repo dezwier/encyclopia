@@ -5,11 +5,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from lfd_api import RateLimit, Rule, bearer_user
 
 from app.api.v1.router import router
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging
+from app.core.security import decode_access_token
 from app.model_registry import register_models
 
 
@@ -27,9 +29,22 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Request limits per caller (learnfromdata shared/api/SPEC.md); inside CORS so a 429 keeps its headers.
+    app.add_middleware(
+        RateLimit,
+        default=Rule("", 300, 60),
+        rules=[Rule("/api/v1/auth/firebase", 30), Rule("/api/v1/me/photo", 30)],
+        key=bearer_user(decode_access_token),
+    )
+
     @app.exception_handler(AppError)
     def app_error(_request: Request, exc: AppError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content={"code": exc.code, "message": exc.message, "details": exc.details})
+        retry_after = exc.details.get("retry_after")
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"code": exc.code, "message": exc.message, "details": exc.details},
+            headers={"Retry-After": str(retry_after)} if retry_after is not None else None,
+        )
 
     @app.exception_handler(RequestValidationError)
     def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:

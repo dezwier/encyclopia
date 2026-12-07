@@ -24,9 +24,12 @@ def not_found(message: str = "Not found") -> AppError:
     return AppError("NOT_FOUND", message, 404)
 
 
-def rate_limited(message: str = "Generation quota exceeded") -> AppError:
-    # Terminal: do not burn worker retries once the daily token budget is gone.
-    return AppError("RATE_LIMITED", message, 429, {"terminal": True})
+def rate_limited(message: str = "Generation quota exceeded", *, retry_after: int | None = None) -> AppError:
+    # Terminal: do not burn worker retries once the daily budget is gone.
+    details: dict = {"terminal": True}
+    if retry_after is not None:
+        details["retry_after"] = retry_after
+    return AppError("RATE_LIMITED", message, 429, details)
 
 
 def generation_unavailable(message: str = "The model is unavailable", *, terminal: bool = False) -> AppError:

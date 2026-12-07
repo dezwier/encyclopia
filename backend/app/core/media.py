@@ -19,12 +19,13 @@ from uuid import UUID
 
 from fastapi import Response
 from fastapi.responses import RedirectResponse
-from lfd_media import MediaConfig, MediaStore
+from lfd_media import Cache, MediaConfig, MediaStore
+from lfd_media.fastapi import serve
 
 logger = logging.getLogger(__name__)
 
 # Images are regenerated in place, so caches must not keep them for a year.
-CACHE_CONTROL = "public, max-age=86400"
+CACHE_CONTROL = Cache.DAY
 FULL_TYPE = "image/png"
 THUMB_TYPE = "image/jpeg"
 
@@ -59,17 +60,13 @@ def put_pair(full_key: str, thumb_key: str, full: bytes, thumb: bytes) -> None:
 
 
 def bucket_response(key: str) -> Optional[Response]:
-    """The image from the bucket, or None when it is not (yet) there."""
+    """The image from the bucket, or None when it is not (yet) there. Redirects to the public
+    origin only once the startup sync has copied every image there."""
     store = get_media()
     if not store.uses_bucket:
         return None
-    if _synced.is_set() and store.config.public_url:
-        return RedirectResponse(store.url(key), status_code=302)
-    data = store.get(key)
-    if data is None:
-        return None
     media_type = THUMB_TYPE if key.endswith(".jpg") else FULL_TYPE
-    return Response(content=data, media_type=media_type, headers={"Cache-Control": "private, max-age=86400"})
+    return serve(store, key, cache=CACHE_CONTROL, media_type=media_type, redirect=_synced.is_set())
 
 
 def sync_db_to_bucket() -> dict:

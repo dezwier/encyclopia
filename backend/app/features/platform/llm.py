@@ -1,7 +1,7 @@
 """OpenAI for Encyclopia, through the shared lfd-llm (learnfromdata shared/llm/SPEC.md).
 
 One `LLM` per process records every call in `lfd_llm_usage` and stops for the day at
-LLM_DAILY_LIMIT_USD. On top of that, each user has a daily token quota.
+LLM_DAILY_LIMIT_USD (the whole app) or LLM_USER_DAILY_LIMIT_USD (one user).
 """
 
 from __future__ import annotations
@@ -10,8 +10,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from uuid import UUID
 
-from lfd_llm import LLM, LLMError, LLMUnavailable, SpendLimitReached, Usage, UsageStore
-from lfd_llm.usage import day_start
+from lfd_llm import LLM, LimitReached, LLMError, LLMUnavailable, Usage, UsageStore
 
 from app.core.config import get_settings
 from app.core.db import engine
@@ -30,6 +29,7 @@ def get_llm() -> LLM:
         image_size=s.openai_image_size,
         image_quality=s.openai_image_quality,
         daily_limit_usd=s.llm_daily_limit_usd,
+        user_daily_limit_usd=s.llm_user_daily_limit_usd or None,
     )
 
 
@@ -51,8 +51,8 @@ def app_errors():
     """lfd-llm errors as the API's and the worker's errors (terminal: don't retry the job)."""
     try:
         yield
-    except SpendLimitReached as exc:
-        raise rate_limited(str(exc)) from exc
+    except LimitReached as exc:
+        raise rate_limited(str(exc), retry_after=exc.retry_after) from exc
     except LLMUnavailable as exc:
         raise generation_unavailable(str(exc), terminal=True) from exc
     except LLMError as exc:
@@ -60,12 +60,7 @@ def app_errors():
 
 
 def assert_user_quota(session, user_id: UUID) -> None:
-    """Per-user daily token cap, then the app's daily spend cap."""
-    del session  # usage lives in lfd_llm_usage, written in its own transaction
-    llm = get_llm()
-    since = day_start()
-    if llm.store.tokens(since, user_id=user_id) >= get_settings().llm_daily_tokens_user_limit:
-        raise rate_limited("Daily token quota exceeded")
-    limit = llm.daily_limit_usd
-    if limit is not None and llm.store.spent_usd(since) >= limit:
-        raise rate_limited(f"Daily AI spend limit reached (${limit:g}). Try again tomorrow.")
+    """Refuse before queueing work when the user's or the app's AI budget for today is spent."""
+    del session  # usage lives in lfd_llm_usage
+    with app_errors():
+        get_llm().check(user_id=user_id)
