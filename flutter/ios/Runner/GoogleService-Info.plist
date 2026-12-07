@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>124258867891-nr0rc1p6mbju3q8fcnhkrrcl94fqmekp.apps.googleusercontent.com</string>
+	<string>124258867891-th4taa8u9179dehoi82cv6gic1ab9akc.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.124258867891-nr0rc1p6mbju3q8fcnhkrrcl94fqmekp</string>
+	<string>com.googleusercontent.apps.124258867891-th4taa8u9179dehoi82cv6gic1ab9akc</string>
 	<key>API_KEY</key>
 	<string>AIzaSyC0Foafxq4PBkBeJAnHjU4B1qGHT2xRfRc</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +13,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>app.adaptivemastery.adaptiveMastery</string>
+	<string>ai.learnfromdata.encyclopia</string>
 	<key>PROJECT_ID</key>
 	<string>learnfromai</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:124258867891:ios:f28935ec372d0734962ec6</string>
+	<string>1:124258867891:ios:eca624084a7eb0ad962ec6</string>
 </dict>
 </plist>

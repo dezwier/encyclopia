@@ -59,7 +59,7 @@
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<!-- Google Sign-In: REVERSED_CLIENT_ID from GoogleService-Info.plist -->
-					<string>com.googleusercontent.apps.124258867891-nr0rc1p6mbju3q8fcnhkrrcl94fqmekp</string>
+					<string>com.googleusercontent.apps.124258867891-th4taa8u9179dehoi82cv6gic1ab9akc</string>
 				</array>
 			</dict>
 		</array>

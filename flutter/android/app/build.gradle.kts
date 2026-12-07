@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "app.adaptivemastery.adaptive_mastery"
+    namespace = "ai.learnfromdata.encyclopia"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.adaptivemastery.adaptive_mastery"
+        applicationId = "ai.learnfromdata.encyclopia"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

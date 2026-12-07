@@ -19,10 +19,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions _native = FirebaseOptions(
     apiKey: 'AIzaSyC0Foafxq4PBkBeJAnHjU4B1qGHT2xRfRc',
-    appId: '1:124258867891:ios:f28935ec372d0734962ec6',
+    appId: '1:124258867891:ios:eca624084a7eb0ad962ec6',
     messagingSenderId: '124258867891',
     projectId: 'learnfromai',
     storageBucket: 'learnfromai.firebasestorage.app',
-    iosBundleId: 'app.adaptivemastery.adaptiveMastery',
+    iosBundleId: 'ai.learnfromdata.encyclopia',
   );
 }
