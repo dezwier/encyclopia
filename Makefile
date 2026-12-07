@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
+.PHONY: release patch minor major beta secrets phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -44,8 +44,19 @@ deploy-cron:
 deploy-web:
 	railway up flutter --path-as-root --service web --environment production --project adaptive-mastery --detach -m "Deploy Adaptive Mastery web"
 
-# Your phone and the stores: learnfromdata/shared/release, next to this repo.
-RELEASE ?= ../learnfromdata/shared/release/release
+# Your phone and the stores: learnfromdata/shared/deploy, next to this repo.
+DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 phone ios android:
-	cd $(FLUTTER) && $(abspath $(RELEASE)) $@
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) $@
+
+# make release [patch|minor|major] [beta]: bump, tag and push; GitHub Actions then releases it.
+release:
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) bump $(filter patch minor major beta,$(MAKECMDGOALS))
+
+patch minor major beta:
+	@:
+
+# The release secrets on GitHub, from files on this Mac (learnfromdata shared/deploy/README.md).
+secrets:
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) secrets
