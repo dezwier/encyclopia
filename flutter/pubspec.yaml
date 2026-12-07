@@ -42,42 +42,49 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # The HTTP client (token, refresh, retries, typed errors); see learnfromdata/shared/api/SPEC.md.
   lfd_api:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/api/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # Crash reporting; see learnfromdata/shared/errors/SPEC.md.
   lfd_errors:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/errors/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # App tab: appearance and settings styling; see learnfromdata/shared/settings/SPEC.md.
   lfd_settings:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/settings/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # Legal pages on learnfromdata.ai; see learnfromdata/shared/legal/SPEC.md.
   lfd_legal:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/legal/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # Send feedback from the App tab; see learnfromdata/shared/feedback/SPEC.md.
   lfd_feedback:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/feedback/flutter
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   # Shared widgets; see learnfromdata/shared/ui/SPEC.md.
   lfd_ui:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/ui/flutter
-      ref: c235d95babb459330c901193bf3ba89cfca6ef02
+      ref: 240801a6ec3c5b06b4808bf6f9b3982ca1f8e028
   image_picker: ^1.2.3
   http_parser: ^4.1.2
   audioplayers: ^6.7.1

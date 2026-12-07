@@ -1,10 +1,8 @@
-import 'package:adaptive_mastery/features/profile/settings_account_tab.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:provider/provider.dart';
 
 class _FirebaseAuth extends Mock implements FirebaseAuth {}
 
@@ -14,7 +12,17 @@ class _Info extends Mock implements UserInfo {}
 
 class _Backend extends Mock implements AccountBackend {}
 
-Future<void> _pumpTab(WidgetTester tester, List<String> providerIds) async {
+class _Flows extends Mock implements ProviderFlows {}
+
+Future<void> _pumpTab(
+  WidgetTester tester,
+  List<String> providerIds, {
+  Set<SignInMethod> available = const {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
+}) async {
+  final flows = _Flows();
+  for (final method in SignInMethod.values) {
+    when(() => flows.isAvailable(method)).thenAnswer((_) async => available.contains(method));
+  }
   final infos = <UserInfo>[];
   for (final id in providerIds) {
     final info = _Info();
@@ -30,6 +38,7 @@ Future<void> _pumpTab(WidgetTester tester, List<String> providerIds) async {
   final account = AccountController(
     backend: _Backend(),
     auth: firebase,
+    flows: flows,
     methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
   );
   tester.view.physicalSize = const Size(800, 2400);
@@ -39,10 +48,11 @@ Future<void> _pumpTab(WidgetTester tester, List<String> providerIds) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: ChangeNotifierProvider.value(value: account, child: const SettingsAccountTab()),
+        body: AccountTab(account: account, deleteDataBody: 'Deletes your reviews.'),
       ),
     ),
   );
+  await tester.pump(); // which methods this device can use
 }
 
 void main() {
@@ -74,5 +84,19 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'DELETE');
     await tester.pump();
     expect(tester.widget<TextButton>(delete).onPressed, isNotNull);
+  });
+
+  testWidgets('Add on the Password row focuses the new password field', (tester) async {
+    await _pumpTab(tester, ['google.com']);
+    await tester.tap(find.widgetWithText(TextButton, 'Add'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.widgetWithText(TextField, 'New password'));
+    expect(field.focusNode?.hasFocus, isTrue);
+  });
+
+  testWidgets('a method this device cannot use shows only when linked', (tester) async {
+    await _pumpTab(tester, ['google.com'], available: {SignInMethod.password, SignInMethod.google});
+    expect(find.text('Apple'), findsNothing);
+    expect(find.text('Link'), findsNothing);
   });
 }

@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
+.PHONY: release patch minor major beta secrets shared status phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -62,3 +62,11 @@ patch minor major beta:
 # The release secrets on GitHub, from files on this Mac (learnfromdata shared/deploy/README.md).
 secrets:
 	cd $(FLUTTER) && $(abspath $(DEPLOY)) secrets
+
+# Every learnfromdata package on one commit, the latest on GitHub (learnfromdata shared/deploy/README.md);
+# make shared status: the commits in use.
+shared:
+	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+status:
+	@:

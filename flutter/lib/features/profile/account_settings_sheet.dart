@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/media/image_pick.dart';
+import '../auth/account_errors.dart';
 import '../auth/auth_controller.dart';
-import 'settings_account_tab.dart';
 import 'settings_app_tab.dart';
-import 'settings_profile_tab.dart';
 
 Future<void> showAccountSettingsSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -70,10 +72,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
       _error = null;
     });
     try {
-      await auth.updateProfile(
-        username: _username.text.trim(),
-        fullName: _fullName.text.trim(),
-      );
+      await auth.updateProfile(username: _username.text.trim(), fullName: _fullName.text.trim());
       if (mounted) Navigator.of(context).pop();
     } catch (exc) {
       setState(() => _error = exc.toString());
@@ -91,11 +90,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
       _error = null;
     });
     try {
-      await auth.uploadPhoto(
-        bytes: picked.bytes,
-        filename: picked.filename,
-        contentType: picked.mimeType,
-      );
+      await auth.uploadPhoto(bytes: picked.bytes, filename: picked.filename, contentType: picked.mimeType);
       if (!mounted) return;
       setState(() => _photoUrl = auth.user?.photoUrl);
     } catch (exc) {
@@ -174,20 +169,29 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
                 if (user == null)
                   const Center(child: Text('Sign in to edit profile'))
                 else
-                  SettingsProfileTab(
-                    user: user,
+                  ProfileTab(
+                    avatar: _ProfileAvatar(
+                      initial: user.initial,
+                      photoUrl: _photoUrl,
+                      photoBytes: context.watch<AuthController>().photoBytes,
+                      busy: _photoBusy,
+                      onPick: () => unawaited(_pickPhoto()),
+                      onClear: () => unawaited(_clearPhoto()),
+                    ),
                     usernameController: _username,
                     fullNameController: _fullName,
-                    photoUrl: _photoUrl,
-                    photoBytes: context.watch<AuthController>().photoBytes,
-                    photoBusy: _photoBusy,
-                    onPickPhoto: () => unawaited(_pickPhoto()),
-                    onClearPhoto: () => unawaited(_clearPhoto()),
                   ),
                 if (user == null)
                   const Center(child: Text('Sign in to manage your account'))
                 else
-                  const SettingsAccountTab(),
+                  AccountTab(
+                    account: context.read<AccountController>(),
+                    deleteDataBody:
+                        'This deletes your reviews, history and learning progress. '
+                        'Your account and profile stay. The shared graph is not affected.',
+                    errorMessage: accountErrorMessage,
+                    onAccountDeleted: () => Navigator.of(context).pop(),
+                  ),
               ],
             ),
           ),
@@ -209,11 +213,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
                       child: FilledButton(
                         onPressed: _saving ? null : _save,
                         child: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Text('Save'),
                       ),
                     ),
@@ -223,6 +223,72 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The profile photo (or the initial) with Change photo and Remove photo.
+class _ProfileAvatar extends StatelessWidget {
+  const _ProfileAvatar({
+    required this.initial,
+    required this.photoUrl,
+    required this.photoBytes,
+    required this.busy,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  final String initial;
+  final String? photoUrl;
+  final Uint8List? photoBytes;
+  final bool busy;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bytes = photoBytes;
+    final url = photoUrl?.trim() ?? '';
+    final hasPhoto = (bytes != null && bytes.isNotEmpty) || url.isNotEmpty;
+    ImageProvider? image;
+    if (bytes != null && bytes.isNotEmpty) {
+      image = MemoryImage(bytes);
+    } else if (url.startsWith('http://') || url.startsWith('https://')) {
+      image = NetworkImage(url);
+    }
+    return Column(
+      children: [
+        GestureDetector(
+          onTap: busy ? null : onPick,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              CircleAvatar(
+                radius: 36,
+                backgroundColor: scheme.primary.withValues(alpha: 0.15),
+                backgroundImage: image,
+                onBackgroundImageError: image != null ? (_, _) {} : null,
+                child: image == null
+                    ? Text(
+                        initial,
+                        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 28),
+                      )
+                    : null,
+              ),
+              if (busy) const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: busy ? null : onPick, child: const Text('Change photo')),
+        if (hasPhoto) TextButton(onPressed: busy ? null : onClear, child: const Text('Remove photo')),
+        Text(
+          'Upload a photo from your library.',
+          style: SettingsFormStyles.finePrintStyle(context),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }
