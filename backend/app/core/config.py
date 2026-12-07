@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     job_idle_seconds: float = 1.0
     access_token_expire_minutes: int = 60 * 24 * 7
     api_v1_prefix: str = "/api/v1"
+    # Shared admin (learnfromdata shared/admin/SPEC.md): only requests with this key get in
+    # (private.learnfromdata.ai adds it); empty refuses every admin request.
+    admin_gateway_key: str = ""
+    admin_gateway_user_email: str = ""
     # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version
     # that may run, from MIN_APP_VERSION. Empty blocks nothing.
     min_app_version: str = ""

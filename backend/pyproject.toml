@@ -22,7 +22,8 @@ dependencies = [
   "lfd-media @ https://github.com/dezwier/learnfromdata/archive/4070e6f3a77cb8859393e2b439f59c6f2e95b160.tar.gz#subdirectory=shared/media/python",
   "lfd-images @ https://github.com/dezwier/learnfromdata/archive/f31fbc6e5dcd6ce1345dfe7ac4e787cf4e69f3a9.tar.gz#subdirectory=shared/images/python",
   "pillow>=10.4",
-  "lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/622be10b1095b356da74e1a9d0e20eaf096c7735.tar.gz#subdirectory=shared/jobs/python",
+  "lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/jobs/python",
+  "lfd-admin @ https://github.com/dezwier/learnfromdata/archive/c42d9167feac1eb767d7c2d6fb818e83e74b1fa6.tar.gz#subdirectory=shared/admin/python",
 ]
 
 [project.optional-dependencies]

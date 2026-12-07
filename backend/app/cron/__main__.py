@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 from lfd_jobs import Scheduler, load_jobs
 from lfd_jobs.cli import main
@@ -11,10 +10,10 @@ from lfd_jobs.runlog import SqlRunLog, advisory_lock
 from sqlmodel import Session
 
 from app.core.db import engine
+from app.cron.config import CRONS_YAML, cron_settings
 from app.features.ranking.cron_run import run_daily_cron
 from app.model_registry import register_models
 
-CRONS_YAML = Path(__file__).with_name("crons.yaml")
 log = logging.getLogger("app.cron")
 
 
@@ -33,7 +32,7 @@ def ranking_daily(_params: dict) -> int:
 
 def scheduler() -> Scheduler:
     return Scheduler(
-        lambda: load_jobs(CRONS_YAML),
+        lambda: load_jobs(CRONS_YAML, overlay=cron_settings().overlay),  # the admin's settings over the YAML
         {"ranking_daily": ranking_daily},
         SqlRunLog(engine),
         lock=lambda: advisory_lock(engine, "encyclopia-cron"),

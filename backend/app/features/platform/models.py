@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from lfd_jobs.queue import jobs_table
+from lfd_jobs.settings import cron_settings_table
 from sqlalchemy import Column, DateTime, Index
 from sqlmodel import Field, SQLModel
 
@@ -36,3 +37,5 @@ class WorkerHeartbeat(SQLModel, table=True):
 
 # The shared queue's table, so SQLModel.metadata (Alembic, tests) knows it.
 LfdJobs = jobs_table(SQLModel.metadata)
+# Scheduled-job settings edited in the shared admin (lfd-jobs 0.4).
+LfdCronSettings = cron_settings_table(SQLModel.metadata)

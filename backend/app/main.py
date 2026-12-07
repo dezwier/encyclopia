@@ -43,6 +43,10 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(router, prefix=settings.api_v1_prefix)
+    # The shared admin pages, Users and Ops (learnfromdata shared/admin/SPEC.md).
+    from app.features.admin.api import router as lfd_admin_router
+
+    app.include_router(lfd_admin_router, prefix=f"{settings.api_v1_prefix}/admin/lfd", tags=["admin"])
 
     @app.on_event("startup")
     def copy_images_to_bucket() -> None:
