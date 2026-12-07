@@ -4,4 +4,7 @@ dockerfilePath = "Dockerfile"
 
 [deploy]
 startCommand = "python -m app.cron"
-restartPolicyType = "ON_FAILURE"
+# Every 15 minutes, so a schedule changed under Ops (shared admin) runs on time; each job still
+# runs once per scheduled time (ranking_daily at 06:00 UTC).
+cronSchedule = "*/15 * * * *"
+restartPolicyType = "NEVER"
