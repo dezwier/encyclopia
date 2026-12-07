@@ -647,7 +647,7 @@ packages:
     description:
       path: "shared/feedback/flutter"
       ref: HEAD
-      resolved-ref: "b8a37a02f8d4caa7de978b419188248a83867e32"
+      resolved-ref: b8a37a02f8d4caa7de978b419188248a83867e32
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -656,7 +656,7 @@ packages:
     description:
       path: "shared/legal/flutter"
       ref: HEAD
-      resolved-ref: "715c6051b07b91b9efafea427dc9770d9028ecb7"
+      resolved-ref: 715c6051b07b91b9efafea427dc9770d9028ecb7
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
