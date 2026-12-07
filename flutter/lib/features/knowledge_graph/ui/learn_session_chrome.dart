@@ -30,7 +30,7 @@ class LearnSessionFloatingCta extends StatelessWidget {
   ///
   /// Pass [reserveCta]: true whenever a Next/Done slot should stay reserved
   /// (even before the button is visible) so the card never jumps.
-  /// Matches [TurnableYAxisCard] corner radius.
+  /// Matches [TurnableCard] corner radius.
   static const double radius = 16;
 
   static double clearance(BuildContext context, {bool reserveCta = true}) {

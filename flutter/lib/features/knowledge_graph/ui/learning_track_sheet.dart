@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../graph_controller.dart';
 import 'learn_card.dart';
 import 'learn_edge_dismiss.dart';

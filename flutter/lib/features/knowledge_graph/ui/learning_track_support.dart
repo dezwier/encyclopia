@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../graph_controller.dart';
 
 /// Prefetch + ad-hoc image helpers for [LearningTrackSheet].

@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../../../core/widgets/study_card.dart';
 import '../../profile/overlay_panel_chrome.dart';
 import '../graph_controller.dart';

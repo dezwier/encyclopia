@@ -4,14 +4,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
 import '../../../core/audio/quiz_feedback_sounds.dart';
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../models.dart';
 import 'learn_check_bits.dart';
 import 'learn_pack_chrome.dart';
 import 'quiz_feedback_badge.dart';
-import 'turnable_y_axis_card.dart';
 
 class LearnDeckEntry {
   const LearnDeckEntry({required this.pack, required this.checkKind});
@@ -234,7 +233,7 @@ class _LearnFlipCardState extends State<LearnFlipCard> {
               SizedBox(
                 width: width.isFinite ? width : null,
                 height: cardH,
-                child: TurnableYAxisCard(
+                child: TurnableCard(
                   // Parent owns height — avoid outer padding eating face space.
                   outerPadding: EdgeInsets.zero,
                   resetIdentity: '${pack.packIndex}-$checkKind',

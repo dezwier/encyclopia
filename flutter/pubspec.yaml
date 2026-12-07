@@ -72,6 +72,12 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/feedback/flutter
+  # Shared widgets; see learnfromdata/shared/ui/SPEC.md.
+  lfd_ui:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/ui/flutter
+      ref: c235d95babb459330c901193bf3ba89cfca6ef02
   image_picker: ^1.2.3
   http_parser: ^4.1.2
   audioplayers: ^6.7.1

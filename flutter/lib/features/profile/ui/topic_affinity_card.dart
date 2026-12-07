@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../../../core/widgets/study_card.dart';
 import '../../knowledge_graph/graph_controller.dart';
 import 'topic_affinity_map.dart';

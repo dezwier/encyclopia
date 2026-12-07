@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lfd_settings/lfd_settings.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/widgets/pulse_placeholder.dart';
 import '../auth/auth_controller.dart';
 import '../knowledge_graph/graph_controller.dart';
 import 'settings_cron_queue_table.dart';

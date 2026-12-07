@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/media/image_pick.dart';
-import '../../core/widgets/pulse_placeholder.dart';
 import '../../core/widgets/study_card.dart';
 import '../profile/profile_hud.dart';
 import '../profile/profile_screen.dart';

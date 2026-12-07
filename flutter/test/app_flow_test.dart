@@ -2,18 +2,17 @@ import 'package:adaptive_mastery/app.dart';
 import 'package:adaptive_mastery/core/networking/api_client.dart';
 import 'package:adaptive_mastery/core/networking/api_exception.dart';
 import 'package:adaptive_mastery/core/networking/token_storage.dart';
-import 'package:adaptive_mastery/core/widgets/pulse_placeholder.dart';
 import 'package:adaptive_mastery/core/widgets/study_card.dart';
 import 'package:adaptive_mastery/features/auth/auth_controller.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/graph_controller.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/layout/graph_layout.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/ui/learn_sheet.dart';
 import 'package:adaptive_mastery/features/knowledge_graph/ui/learning_track_sheet.dart';
-import 'package:adaptive_mastery/features/knowledge_graph/ui/turnable_y_axis_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _FirebaseAuth extends Mock implements FirebaseAuth {}
@@ -644,7 +643,7 @@ void main() {
 
     // Flip the card to reveal the randomly chosen quiz on the back.
     // Tap the text half of the face: taps on the image only dismiss the keyboard.
-    await tester.tapAt(tester.getBottomLeft(find.byType(TurnableYAxisCard)) + const Offset(40, -40));
+    await tester.tapAt(tester.getBottomLeft(find.byType(TurnableCard)) + const Offset(40, -40));
     await tester.pumpAndSettle();
     bool shows(String text) => find.byWidgetPredicate(_textLooksLike(text)).evaluate().isNotEmpty;
     final quizVisible = shows('Which statement best fits') ||

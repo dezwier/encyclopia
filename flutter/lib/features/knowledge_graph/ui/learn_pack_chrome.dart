@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
-import '../../../core/widgets/pulse_placeholder.dart';
 import '../models.dart';
 
 Color learnOkColor(Brightness brightness) =>
