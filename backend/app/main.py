@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from lfd_api import RateLimit, Rule, bearer_user
+from lfd_app_check import AppCheck
 
 from app.api.v1.router import router
 from app.core.config import get_settings
@@ -35,6 +36,20 @@ def create_app() -> FastAPI:
         default=Rule("", 300, 60),
         rules=[Rule("/api/v1/auth/firebase", 30), Rule("/api/v1/me/photo", 30)],
         key=bearer_user(decode_access_token),
+    )
+
+    # Firebase App Check (learnfromdata shared/app_check/SPEC.md): every app request is counted
+    # (valid, missing, invalid; search "App Check" in the logs). Nothing is enforced: the web build
+    # (web-production-82d46b) calls the same paths without a token. Without the web build, the
+    # paths to enforce would be the AI and upload ones: /knowledge/focus, /knowledge/nodes
+    # (content, images, uploads), /me/photo.
+    prefix = settings.api_v1_prefix
+    app.add_middleware(
+        AppCheck,
+        enforce=[],
+        # Called by something other than the app: the platform's usage charts (own key) and the
+        # shared admin pages on the web admin.
+        exempt=[f"{prefix}/internal", f"{prefix}/admin/lfd"],
     )
 
     @app.exception_handler(AppError)

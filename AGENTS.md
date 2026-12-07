@@ -31,6 +31,10 @@ New UI goes under `ui/`, not into `graph_screen.dart`. Prefer the `learn_sheet` 
 
 Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase linking, password, email) comes from the `lfd_account` package; `AuthController` is its `AccountBackend`. Change behaviour in the spec and package first, not here.
 
+## App Check
+
+Firebase App Check comes from the shared `lfd_app_check` (app: `LfdAppCheck.activate()` in `main.dart`, the token on every `ApiClient` request) and `lfd-app-check` (API middleware in `app/main.py`); see `learnfromdata/shared/app_check/SPEC.md`. It only counts requests (search `App Check` in the API logs): the web build sends no token, so no path is enforced while it calls the same API.
+
 ## Release
 
 `make release` bumps the version in `flutter/pubspec.yaml`, tags it and pushes; the tag makes GitHub Actions build both apps and release them: Android to everyone at once, iOS submitted for review and released when approved. `make release beta` goes to TestFlight and Play internal testing only; `minor` and `major` pick the version part; `ios` or `android` releases to that store only. Write the "What's new" text in `store/release_notes.txt` before releasing. Pushes to main never release by themselves. `make secrets` sets the release secrets on GitHub from files on this Mac.

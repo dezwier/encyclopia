@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_app_check/lfd_app_check.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:lfd_errors/lfd_errors.dart';
 import 'package:lfd_settings/lfd_settings.dart';
@@ -29,6 +30,7 @@ Future<void> main() async {
   final tokens = SecureTokenStore();
   final api = ApiClient(baseUrl: config.baseUrl, tokens: tokens);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await LfdAppCheck.activate();
   final auth = AuthController(api: api);
   final account = AccountController(
     backend: auth,

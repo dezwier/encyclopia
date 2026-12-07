@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:lfd_api/lfd_api.dart' as lfd;
+import 'package:lfd_app_check/lfd_app_check.dart';
 
 import 'api_exception.dart';
 import 'token_storage.dart';
@@ -21,6 +22,8 @@ class ApiClient {
     token: tokens.read,
     refresh: () => refreshIdToken?.call() ?? Future.value(false),
     client: _client,
+    // The App Check token (learnfromdata shared/app_check/SPEC.md); empty until the first one.
+    headers: appCheckHeaders,
   );
 
   Future<dynamic> get(String path, {bool retry = true}) => _call(() => _api.get(path, retry: retry));
