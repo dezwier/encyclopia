@@ -42,6 +42,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+  # The HTTP client (token, refresh, retries, typed errors); see learnfromdata/shared/api/SPEC.md.
+  lfd_api:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/api/flutter
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
