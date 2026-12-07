@@ -1,7 +1,8 @@
 """OpenAI for Encyclopia, through the shared lfd-llm (learnfromdata shared/llm/SPEC.md).
 
 One `LLM` per process records every call in `lfd_llm_usage` and stops for the day at
-LLM_DAILY_LIMIT_USD (the whole app) or LLM_USER_DAILY_LIMIT_USD (one user).
+LLM_DAILY_LIMIT_USD (the whole app) or the admin's per-user allowance (default
+LLM_USER_DAILY_LIMIT_USD).
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from uuid import UUID
 
 from lfd_llm import LLM, LimitReached, LLMError, LLMUnavailable, Usage, UsageStore
 
+from app.core.admin_config import config
 from app.core.config import get_settings
 from app.core.db import engine
 from app.core.errors import generation_unavailable, rate_limited
@@ -29,7 +31,7 @@ def get_llm() -> LLM:
         image_size=s.openai_image_size,
         image_quality=s.openai_image_quality,
         daily_limit_usd=s.llm_daily_limit_usd,
-        user_daily_limit_usd=s.llm_user_daily_limit_usd or None,
+        user_limit=lambda _user_id: config.get("llm_user_daily_limit_usd") or None,
     )
 
 

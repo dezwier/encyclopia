@@ -64,9 +64,9 @@ router = APIRouter()
 @router.get("/config/app-version")
 def app_version() -> dict[str, str]:
     """The oldest app version that may run (learnfromdata shared/app_update/SPEC.md)."""
-    from app.core.config import get_settings
+    from app.core.admin_config import config
 
-    return {"min_app_version": get_settings().min_app_version.strip()}
+    return {"min_app_version": config.get("min_app_version")}
 
 
 class FirebaseBody(BaseModel):
