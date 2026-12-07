@@ -47,12 +47,14 @@ deploy-web:
 # Your phone and the stores: learnfromdata/shared/deploy, next to this repo.
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
+# In `make release ios|android` those words pick the store; they don't build.
 phone ios android:
-	cd $(FLUTTER) && $(abspath $(DEPLOY)) $@
+	$(if $(filter release,$(MAKECMDGOALS)),@:,cd $(FLUTTER) && $(abspath $(DEPLOY)) $@)
 
-# make release [patch|minor|major] [beta]: bump, tag and push; GitHub Actions then releases it.
+# make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
+# (to both stores, or only the one named).
 release:
-	cd $(FLUTTER) && $(abspath $(DEPLOY)) bump $(filter patch minor major beta,$(MAKECMDGOALS))
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) bump $(filter patch minor major ios android beta,$(MAKECMDGOALS))
 
 patch minor major beta:
 	@:
