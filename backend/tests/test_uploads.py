@@ -14,7 +14,7 @@ def _png_bytes(size: int = 64) -> bytes:
     return buf.getvalue()
 
 
-def test_upload_node_image_stores_full_and_thumb(client, auth, session):
+def test_upload_node_image_stores_full_and_thumb(client, auth, admin, session):
     node = KnowledgeNode(name="Attention", name_key="attention", description="Weighting.")
     session.add(node)
     session.commit()
@@ -39,7 +39,7 @@ def test_upload_node_image_stores_full_and_thumb(client, auth, session):
     assert file_resp.content[8:12] == b"WEBP"
 
 
-def test_upload_node_image_rejects_non_image(client, auth, session):
+def test_upload_node_image_rejects_non_image(client, auth, admin, session):
     node = KnowledgeNode(name="Softmax", name_key="softmax", description="Normalize.")
     session.add(node)
     session.commit()

@@ -71,7 +71,7 @@ def test_image_generate_persists_png_and_usage(client, auth, session):
     assert [(row["feature"], row["model"], row["images"]) for row in usage] == [("image", "fake", 1)]
 
 
-def test_image_generate_skips_when_present_unless_regenerate(client, auth, session):
+def test_image_generate_skips_when_present_unless_regenerate(client, auth, admin, session):
     node = KnowledgeNode(
         name="Softmax",
         name_key="softmax",

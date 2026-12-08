@@ -8,7 +8,7 @@ from lfd_jobs.queue import Job
 from sqlmodel import Session
 
 from app.core import media
-from app.core.errors import not_found
+from app.core.errors import not_found, require_admin
 from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.platform.jobs import active_job_for_node, enqueue, ensure_watcher
@@ -79,7 +79,8 @@ def image_or_generate(
     generate: bool = False,
     regenerate: bool = False,
 ) -> tuple[dict, int]:
-    if regenerate:
+    if regenerate:  # replaces the image everyone sees
+        require_admin(user)
         return enqueue_image_generate(session, user=user, node_id=node_id, regenerate=True)
     if generate:
         return enqueue_image_generate(session, user=user, node_id=node_id, regenerate=False)

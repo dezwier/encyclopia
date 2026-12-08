@@ -157,7 +157,7 @@ def test_pack_image_upload_and_admin_delete_cleans_image(client, auth, session, 
     assert session.exec(select(func.count()).select_from(KnowledgePackImage)).one() == 0
 
 
-def test_pack_image_skips_when_present_unless_regenerate(client, auth, session):
+def test_pack_image_skips_when_present_unless_regenerate(client, auth, admin, session):
     node = KnowledgeNode(name="Softmax", name_key="softmax-pack-regen", description="x")
     session.add(node)
     session.commit()
@@ -188,3 +188,29 @@ def test_pack_image_skips_when_present_unless_regenerate(client, auth, session):
     )
     assert regen.status_code == 202
     assert regen.json()["job_id"]
+
+
+def test_only_admins_replace_a_shared_image(client, auth, session):
+    """Anyone may generate a missing image; uploading or regenerating one is for admins."""
+    node = KnowledgeNode(
+        name="Softmax", name_key="softmax-admin-img", description="Normalize.",
+        image_url="/knowledge/nodes/x/image/file",
+    )
+    bare = KnowledgeNode(name="Logits", name_key="logits-admin-img", description="Raw scores.")
+    session.add_all([node, bare])
+    session.commit()
+    _add_pack(session, node.id)
+    base, png = f"/api/v1/knowledge/nodes/{node.id}", {"file": ("x.png", _valid_png(), "image/png")}
+
+    answers = [
+        client.post(f"{base}/image", headers=auth, json={"regenerate": True}).status_code,
+        client.put(f"{base}/image", headers=auth, files=png).status_code,
+        client.post(f"{base}/packs/1/image", headers=auth, json={"regenerate": True}).status_code,
+        client.put(f"{base}/packs/1/image", headers=auth, files=png).status_code,
+    ]
+    assert answers == [403, 403, 403, 403]
+    session.expire_all()
+    assert session.get(KnowledgeNode, node.id).image_url == "/knowledge/nodes/x/image/file"
+
+    first = client.post(f"/api/v1/knowledge/nodes/{bare.id}/image", headers=auth, json={"generate": True})
+    assert first.status_code == 202

@@ -20,6 +20,12 @@ def forbidden(message: str = "Forbidden") -> AppError:
     return AppError("FORBIDDEN", message, 403)
 
 
+def require_admin(user) -> None:
+    """403 unless the signed-in user is an admin (shared topics and their images)."""
+    if not user.is_admin:
+        raise forbidden()
+
+
 def not_found(message: str = "Not found") -> AppError:
     return AppError("NOT_FOUND", message, 404)
 

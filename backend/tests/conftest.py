@@ -98,5 +98,14 @@ def auth(user: User) -> dict:
 
 
 @pytest.fixture
+def admin(session: Session, user: User) -> User:
+    """`user` (and so `auth`) as an admin."""
+    user.is_admin = True
+    session.add(user)
+    session.commit()
+    return user
+
+
+@pytest.fixture
 def other_auth(other_user: User) -> dict:
     return {"Authorization": f"Bearer {create_access_token(other_user.id)}"}

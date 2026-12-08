@@ -47,6 +47,10 @@ Future<PackActionResult?> showPackActionsSheet(
   final topicUrls = graph.imageUrlsForNode(nodeId);
   final topicHasImage =
       hasTopicImage || topicUrls.$1 != null || topicUrls.$2 != null;
+  // Anyone may generate a missing image; uploading or regenerating one is for admins (the API says 403).
+  final mayGenerateAtom = isAdmin || !ownImage;
+  final mayGenerateTopic = isAdmin || !topicHasImage;
+  if (!mayGenerateAtom && !mayGenerateTopic) return null; // nothing this user may do here
 
   final choice = await showModalBottomSheet<String>(
     context: context,
@@ -59,43 +63,47 @@ Future<PackActionResult?> showPackActionsSheet(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading: const Icon(Icons.auto_awesome_outlined),
-                title: Text(
-                  imageBusy
-                      ? 'Atom image generating…'
-                      : (ownImage ? 'Regenerate atom image' : 'Generate atom image'),
+              if (mayGenerateAtom)
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: Text(
+                    imageBusy
+                        ? 'Atom image generating…'
+                        : (ownImage ? 'Regenerate atom image' : 'Generate atom image'),
+                  ),
+                  subtitle: const Text('Illustrates this learning bit'),
+                  enabled: !imageBusy,
+                  onTap: imageBusy ? null : () => Navigator.pop(context, 'generate'),
                 ),
-                subtitle: const Text('Illustrates this learning bit'),
-                enabled: !imageBusy,
-                onTap: imageBusy ? null : () => Navigator.pop(context, 'generate'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.upload_outlined),
-                title: Text(ownImage ? 'Replace atom image' : 'Upload atom image'),
-                onTap: () => Navigator.pop(context, 'upload'),
-              ),
-              const Divider(height: 16),
-              ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: Text(
-                  topicBusy
-                      ? 'Topic image generating…'
-                      : (topicHasImage
-                          ? 'Regenerate topic image'
-                          : 'Generate topic image'),
+              if (isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.upload_outlined),
+                  title: Text(ownImage ? 'Replace atom image' : 'Upload atom image'),
+                  onTap: () => Navigator.pop(context, 'upload'),
                 ),
-                subtitle: const Text('Shown when this atom has no image'),
-                enabled: !topicBusy,
-                onTap: topicBusy ? null : () => Navigator.pop(context, 'generate_topic'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.upload_file_outlined),
-                title: Text(
-                  topicHasImage ? 'Replace topic image' : 'Upload topic image',
+              if (mayGenerateAtom && mayGenerateTopic) const Divider(height: 16),
+              if (mayGenerateTopic)
+                ListTile(
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text(
+                    topicBusy
+                        ? 'Topic image generating…'
+                        : (topicHasImage
+                            ? 'Regenerate topic image'
+                            : 'Generate topic image'),
+                  ),
+                  subtitle: const Text('Shown when this atom has no image'),
+                  enabled: !topicBusy,
+                  onTap: topicBusy ? null : () => Navigator.pop(context, 'generate_topic'),
                 ),
-                onTap: () => Navigator.pop(context, 'upload_topic'),
-              ),
+              if (isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.upload_file_outlined),
+                  title: Text(
+                    topicHasImage ? 'Replace topic image' : 'Upload topic image',
+                  ),
+                  onTap: () => Navigator.pop(context, 'upload_topic'),
+                ),
               if (isAdmin) ...[
                 const Divider(height: 16),
                 ListTile(

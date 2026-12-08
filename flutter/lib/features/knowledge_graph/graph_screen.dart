@@ -583,8 +583,9 @@ class _GraphScreenState extends State<GraphScreen>
     final incomplete = _knownIncomplete(node.id, graph) == true;
     final neighborsBusy = graph.isJobTypeActive(node.id, 'expand_neighborhood');
     final contentBusy = graph.isJobTypeActive(node.id, 'expand_content');
-    // Renaming and deleting a shared topic is for admins (the API answers 403 to anyone else).
+    // Renaming, deleting, uploading or regenerating a shared topic's image is for admins (else 403).
     final isAdmin = context.read<AuthController>().user?.isAdmin == true;
+    final hasImage = (node.imageUrl ?? '').trim().isNotEmpty;
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -594,11 +595,12 @@ class _GraphScreenState extends State<GraphScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ListTile(
-                  leading: const Icon(Icons.image_outlined),
-                  title: const Text('Upload or generate an image'),
-                  onTap: () => Navigator.pop(context, 'image'),
-                ),
+                if (isAdmin || !hasImage)
+                  ListTile(
+                    leading: const Icon(Icons.image_outlined),
+                    title: Text(isAdmin ? 'Upload or generate an image' : 'Generate an image'),
+                    onTap: () => Navigator.pop(context, 'image'),
+                  ),
                 if (isAdmin)
                   ListTile(
                     leading: const Icon(Icons.edit_outlined),
@@ -725,6 +727,7 @@ class _GraphScreenState extends State<GraphScreen>
     if (node == null) return;
     final hasImage = (node.imageUrl ?? '').trim().isNotEmpty;
     final imageBusy = graph.isJobTypeActive(node.id, 'generate_image');
+    final isAdmin = context.read<AuthController>().user?.isAdmin == true;
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -743,11 +746,12 @@ class _GraphScreenState extends State<GraphScreen>
                 enabled: !imageBusy,
                 onTap: imageBusy ? null : () => Navigator.pop(context, 'generate'),
               ),
-              ListTile(
-                leading: const Icon(Icons.upload_outlined),
-                title: Text(hasImage ? 'Replace with upload' : 'Upload image'),
-                onTap: () => Navigator.pop(context, 'upload'),
-              ),
+              if (isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.upload_outlined),
+                  title: Text(hasImage ? 'Replace with upload' : 'Upload image'),
+                  onTap: () => Navigator.pop(context, 'upload'),
+                ),
             ],
           ),
         );

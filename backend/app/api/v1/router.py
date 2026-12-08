@@ -12,7 +12,7 @@ from sqlmodel import Session
 from app.core import media
 from app.core.analytics import analytics
 from app.core.db import get_session
-from app.core.errors import AppError, forbidden, not_found
+from app.core.errors import AppError, forbidden, not_found, require_admin
 from app.core.security import get_current_user, get_current_user_id_optional
 from app.features.accounts.firebase_auth import delete_firebase_user, exchange_firebase_token
 from app.features.accounts.lifecycle import delete_account, delete_user_data
@@ -510,8 +510,7 @@ def patch_knowledge_node(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    if not user.is_admin:
-        raise forbidden()
+    require_admin(user)
     if body.name is None and body.description is None:
         raise AppError("VALIDATION_ERROR", "Provide a name and/or description", 422)
     payload = update_knowledge_node(
@@ -678,7 +677,7 @@ async def put_knowledge_node_image(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _ = user
+    require_admin(user)
     raw = await file.read()
     payload = upload_node_image(session, node_id, raw=raw, content_type=file.content_type)
     session.commit()
@@ -745,7 +744,7 @@ async def put_knowledge_pack_image(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _ = user
+    require_admin(user)
     raw = await file.read()
     payload = upload_pack_image(
         session,
@@ -764,8 +763,7 @@ def delete_knowledge_node_route(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    if not user.is_admin:
-        raise forbidden()
+    require_admin(user)
     payload = delete_knowledge_node(session, node_id)
     session.commit()
     return payload

@@ -576,7 +576,7 @@ void main() {
       poster: (path, {body}) async => {},
       loader: (path) async => _compact(),
     )..categoryGraph = _compact();
-    await tester.pumpWidget(_app(_signedIn(), graph));
+    await tester.pumpWidget(_app(_signedIn(admin: true), graph));
     await tester.pumpAndSettle();
     await tester.longPress(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
     await tester.pumpAndSettle();
@@ -584,6 +584,25 @@ void main() {
     await tester.tap(find.text('Upload or generate an image'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Generate with AI'), findsOneWidget);
+    expect(find.text('Upload image'), findsOneWidget);
+    graph.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a non-admin may only generate a missing topic image', (tester) async {
+    final graph = GraphController(
+      poster: (path, {body}) async => {},
+      loader: (path) async => _compact(),
+    )..categoryGraph = _compact();
+    await tester.pumpWidget(_app(_signedIn(), graph));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
+    await tester.pumpAndSettle();
+    expect(find.text('Upload or generate an image'), findsNothing);
+    await tester.tap(find.text('Generate an image'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Generate with AI'), findsOneWidget);
+    expect(find.text('Upload image'), findsNothing);
     graph.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
   });
