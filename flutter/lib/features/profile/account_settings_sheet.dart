@@ -7,7 +7,6 @@ import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/media/image_pick.dart';
-import '../auth/account_errors.dart';
 import '../auth/auth_controller.dart';
 import 'settings_app_tab.dart';
 

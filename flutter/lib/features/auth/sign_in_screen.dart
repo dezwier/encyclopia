@@ -4,7 +4,6 @@ import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/widgets/study_card.dart';
-import 'account_errors.dart';
 
 /// Sign in or create an account: email and password, Google, Apple.
 class SignInScreen extends StatefulWidget {
