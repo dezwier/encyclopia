@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets shared status phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
+.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -67,6 +67,15 @@ secrets:
 # make shared status: the commits in use.
 shared:
 	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+# Backend to production: Railway's production environment deploys the production branch, not main
+# (learnfromdata shared/deploy/README.md). make promote: main, once its checks passed;
+# make promote status: what main has that production lacks; make rollback SHA=<commit>.
+promote:
+	$(abspath $(DEPLOY)) promote $(filter status,$(MAKECMDGOALS))
+
+rollback:
+	$(abspath $(DEPLOY)) rollback $(SHA)
 
 status:
 	@:
