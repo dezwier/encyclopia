@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android backend-install backend-test backend-run worker cron migrate seed flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
+.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -25,6 +25,14 @@ migrate:
 
 seed:
 	cd $(BACKEND) && .venv/bin/python -m scripts.seed
+
+# Debug against the staging API (Railway environment staging, deploys main); run-app-prod: against production.
+STAGING_API ?= https://api-staging-99279361.up.railway.app
+run-app:
+	cd $(FLUTTER) && flutter run $(if $(wildcard $(FLUTTER)/.dart_defines.json),--dart-define-from-file=.dart_defines.json) --dart-define=API_BASE_URL=$(STAGING_API)
+
+run-app-prod:
+	cd $(FLUTTER) && flutter run $(if $(wildcard $(FLUTTER)/.dart_defines.json),--dart-define-from-file=.dart_defines.json)
 
 flutter-test:
 	cd $(FLUTTER) && flutter test
