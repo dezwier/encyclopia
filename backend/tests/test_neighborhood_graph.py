@@ -218,7 +218,8 @@ def test_name_collision_can_insert_second_node(session, user):
     assert session.exec(select(func.count()).select_from(KnowledgeNode)).one() == 2
 
 
-def test_patch_and_delete_knowledge_node(client, auth, session):
+def test_patch_and_delete_knowledge_node(client, auth, session, user):
+    _make_admin(session, user)
     node = KnowledgeNode(name="Theropods", name_key="theropods", description="Bipedal dinosaurs.")
     other = KnowledgeNode(name="Dinosaurs", name_key="dinosaurs", description="Extinct reptiles.")
     session.add_all([node, other])
@@ -253,6 +254,7 @@ def test_patch_and_delete_knowledge_node(client, auth, session):
 
 
 def test_delete_knowledge_node_cascades_atoms_and_progress(client, auth, session, user):
+    _make_admin(session, user)
     from app.features.content.models import KnowledgeBit
     from app.features.knowledge_graph.node_models import KnowledgeRequest, KnowledgeRequestNode
     from app.features.node_image.pack_models import KnowledgePackImage
@@ -885,3 +887,23 @@ def test_failed_expand_can_be_reenqueued(client, auth, session):
     fresh = _run_queued(session)
     assert fresh is not None
     assert public_state(fresh) == "succeeded"
+
+
+def _make_admin(session, user):
+    user.is_admin = True
+    session.add(user)
+    session.commit()
+
+
+def test_only_admins_edit_or_delete_a_shared_topic(client, auth, session):
+    node = KnowledgeNode(name="Dinosaurs", name_key="dinosaurs", description="Old.")
+    session.add(node)
+    session.commit()
+    node_id = node.id
+
+    patched = client.patch(f"/api/v1/knowledge/nodes/{node_id}", headers=auth, json={"name": "Vandalised"})
+    deleted = client.delete(f"/api/v1/knowledge/nodes/{node_id}", headers=auth)
+
+    assert (patched.status_code, deleted.status_code) == (403, 403)
+    session.expire_all()
+    assert session.get(KnowledgeNode, node_id).name == "Dinosaurs"

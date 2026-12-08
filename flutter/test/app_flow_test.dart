@@ -712,12 +712,26 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('long-press focus tile shows topic action sheet', (tester) async {
+  testWidgets('only admins see Manage topic (rename and delete a shared topic)', (tester) async {
     final graph = GraphController(
       poster: (path, {body}) async => _compact(),
       loader: (path) async => _compact(),
     )..categoryGraph = _compact();
     await tester.pumpWidget(_app(_signedIn(), graph));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
+    await tester.pumpAndSettle();
+    expect(find.text('Show relations'), findsOneWidget);
+    expect(find.text('Manage topic'), findsNothing);
+  });
+
+  testWidgets('long-press focus tile shows topic action sheet', (tester) async {
+    final graph = GraphController(
+      poster: (path, {body}) async => _compact(),
+      loader: (path) async => _compact(),
+    )..categoryGraph = _compact();
+    await tester.pumpWidget(_app(_signedIn(admin: true), graph));
     await tester.pumpAndSettle();
 
     await tester.longPress(find.byWidgetPredicate(_titleLooksLike('Dinosaurs')));
@@ -1094,11 +1108,11 @@ Map<String, dynamic> _saurischia() {
   };
 }
 
-AuthController _signedIn() {
+AuthController _signedIn({bool admin = false}) {
   final auth = AuthController(
     api: ApiClient(baseUrl: 'http://localhost', tokens: MemoryTokenStore()),
   );
-  auth.user = UserProfile(id: '1', displayName: 'Ada', timezone: 'UTC');
+  auth.user = UserProfile(id: '1', displayName: 'Ada', timezone: 'UTC', isAdmin: admin);
   return auth;
 }
 

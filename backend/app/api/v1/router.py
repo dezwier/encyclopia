@@ -510,7 +510,8 @@ def patch_knowledge_node(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _ = user
+    if not user.is_admin:
+        raise forbidden()
     if body.name is None and body.description is None:
         raise AppError("VALIDATION_ERROR", "Provide a name and/or description", 422)
     payload = update_knowledge_node(
@@ -763,7 +764,8 @@ def delete_knowledge_node_route(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    _ = user
+    if not user.is_admin:
+        raise forbidden()
     payload = delete_knowledge_node(session, node_id)
     session.commit()
     return payload

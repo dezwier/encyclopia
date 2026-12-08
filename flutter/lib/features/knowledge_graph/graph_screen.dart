@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/media/image_pick.dart';
 import '../../core/widgets/study_card.dart';
+import '../auth/auth_controller.dart';
 import '../profile/profile_hud.dart';
 import '../profile/profile_screen.dart';
 import 'graph_controller.dart';
@@ -581,6 +582,8 @@ class _GraphScreenState extends State<GraphScreen>
     final incomplete = _knownIncomplete(node.id, graph) == true;
     final neighborsBusy = graph.isJobTypeActive(node.id, 'expand_neighborhood');
     final contentBusy = graph.isJobTypeActive(node.id, 'expand_content');
+    // Renaming and deleting a shared topic is for admins (the API answers 403 to anyone else).
+    final isAdmin = context.read<AuthController>().user?.isAdmin == true;
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -595,11 +598,12 @@ class _GraphScreenState extends State<GraphScreen>
                   title: const Text('Upload or generate an image'),
                   onTap: () => Navigator.pop(context, 'image'),
                 ),
-                ListTile(
-                  leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Manage topic'),
-                  onTap: () => Navigator.pop(context, 'manage'),
-                ),
+                if (isAdmin)
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Manage topic'),
+                    onTap: () => Navigator.pop(context, 'manage'),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.hub_outlined),
                   title: const Text('Show relations'),
