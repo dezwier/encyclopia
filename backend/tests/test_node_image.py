@@ -50,16 +50,16 @@ def test_image_generate_persists_png_and_usage(client, auth, session):
 
     file_resp = client.get(f"/api/v1/knowledge/nodes/{node.id}/image/file", headers=auth)
     assert file_resp.status_code == 200
-    assert file_resp.headers["content-type"].startswith("image/png")
-    assert file_resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert file_resp.headers["content-type"].startswith("image/webp")
+    assert file_resp.content[8:12] == b"WEBP"
 
     thumb_resp = client.get(
         f"/api/v1/knowledge/nodes/{node.id}/image/file?variant=thumb",
         headers=auth,
     )
     assert thumb_resp.status_code == 200
-    assert thumb_resp.headers["content-type"].startswith("image/jpeg")
-    assert thumb_resp.content[:2] == b"\xff\xd8"
+    assert thumb_resp.headers["content-type"].startswith("image/webp")
+    assert thumb_resp.content[8:12] == b"WEBP"
 
     graph = client.get(f"/api/v1/knowledge/graph/{node.id}", headers=auth)
     assert graph.status_code == 200

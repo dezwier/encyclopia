@@ -11,7 +11,6 @@ from app.core import media
 from app.core.errors import not_found
 from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
-from app.features.node_image.resize import prepare_node_images
 from app.features.platform.jobs import active_job_for_node, enqueue, ensure_watcher
 
 
@@ -43,8 +42,7 @@ def image_for_node(session: Session, node_id: UUID) -> dict:
 
 
 def store_generated_image(node: KnowledgeNode, raw: bytes) -> None:
-    full, thumb = prepare_node_images(raw)
-    media.put_pair(media.node_key(node.id, "full"), media.node_key(node.id, "thumb"), full, thumb)
+    media.put_pair(media.node_key(node.id, "full"), media.node_key(node.id, "thumb"), raw)
     node.image_url = image_path_for(node.id)
     # Thumb URL is always derived; keep image_url as the canonical full path.
 

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import io
-
-from PIL import Image
+from lfd_media.optimize import thumbnail_webp
 from sqlmodel import Session
 
 from app.core.errors import not_found
@@ -14,19 +12,24 @@ from app.features.node_image.validate import read_image_upload
 
 PHOTO_PATH = "/me/photo"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-AVATAR_EDGE = 512
-AVATAR_JPEG_QUALITY = 85
+
+
+def photo_type(data: bytes) -> str:
+    """WebP (the shared avatar format), or JPEG for photos stored before it."""
+    return "image/webp" if data[:4] == b"RIFF" and data[8:12] == b"WEBP" else "image/jpeg"
 
 
 def photo_bytes_for(user: User) -> tuple[bytes, str]:
     if user.photo_bytes:
-        return bytes(user.photo_bytes), "image/jpeg"
+        data = bytes(user.photo_bytes)
+        return data, photo_type(data)
     raise not_found("Profile photo not found")
 
 
 def store_uploaded_photo(session: Session, user: User, raw: bytes, *, content_type: str | None) -> dict:
     payload = read_image_upload(raw, content_type=content_type, max_bytes=MAX_UPLOAD_BYTES)
-    user.photo_bytes = _prepare_avatar(payload)
+    # The shared avatar format: a 512 px centre square WebP (lfd_media.optimize).
+    user.photo_bytes = thumbnail_webp(payload, square=True)
     user.preferences = merge_profile_prefs(user.preferences, {"photo_url": PHOTO_PATH})
     session.add(user)
     session.flush()
@@ -51,17 +54,3 @@ def clear_photo_bytes_if_external_url(user: User, photo_url: str | None) -> None
         return
     user.photo_bytes = None
 
-
-def _prepare_avatar(raw: bytes) -> bytes:
-    with Image.open(io.BytesIO(raw)) as image:
-        rgb = image.convert("RGB")
-        width, height = rgb.size
-        side = min(width, height)
-        left = (width - side) // 2
-        top = (height - side) // 2
-        cropped = rgb.crop((left, top, left + side, top + side))
-        if side > AVATAR_EDGE:
-            cropped = cropped.resize((AVATAR_EDGE, AVATAR_EDGE), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    cropped.save(buf, format="JPEG", quality=AVATAR_JPEG_QUALITY, optimize=True)
-    return buf.getvalue()

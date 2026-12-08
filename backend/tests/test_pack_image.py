@@ -114,7 +114,7 @@ def test_pack_image_generate_and_learning_next_fallback(client, auth, session):
         headers=auth,
     )
     assert file_resp.status_code == 200
-    assert file_resp.headers["content-type"].startswith("image/png")
+    assert file_resp.headers["content-type"].startswith("image/webp")
 
     next_after = client.get(
         f"/api/v1/me/learning-next?seed_node_id={node.id}&opening=true",

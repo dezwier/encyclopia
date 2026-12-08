@@ -36,7 +36,7 @@ def test_upload_node_image_stores_full_and_thumb(client, auth, session):
 
     file_resp = client.get(f"/api/v1/knowledge/nodes/{node.id}/image/file", headers=auth)
     assert file_resp.status_code == 200
-    assert file_resp.content[:8] == b"\x89PNG\r\n\x1a\n"
+    assert file_resp.content[8:12] == b"WEBP"
 
 
 def test_upload_node_image_rejects_non_image(client, auth, session):
@@ -63,11 +63,11 @@ def test_profile_photo_upload_and_delete(client, auth, session, user: User):
 
     session.refresh(user)
     assert user.photo_bytes is not None
-    assert user.photo_bytes[:2] == b"\xff\xd8"
+    assert bytes(user.photo_bytes)[8:12] == b"WEBP"
 
     served = client.get("/api/v1/me/photo", headers=auth)
     assert served.status_code == 200
-    assert served.headers["content-type"].startswith("image/jpeg")
+    assert served.headers["content-type"].startswith("image/webp")
     assert served.content == user.photo_bytes
 
     cleared = client.delete("/api/v1/me/photo", headers=auth)
