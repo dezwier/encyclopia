@@ -8,9 +8,16 @@ on:
   pull_request:
     paths: ["flutter/**", ".github/workflows/flutter.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      shared-ref:
+        description: learnfromdata commit to run on instead of the pins (shared-latest.yml).
+        type: string
+        default: ""
 
 jobs:
   flutter:
     uses: dezwier/learnfromdata/.github/workflows/app-flutter.yml@main
     with:
+      shared-ref: ${{ inputs.shared-ref }}
       directory: flutter

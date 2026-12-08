@@ -8,10 +8,17 @@ on:
   pull_request:
     paths: ["backend/**", ".github/workflows/backend.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      shared-ref:
+        description: learnfromdata commit to run on instead of the pins (shared-latest.yml).
+        type: string
+        default: ""
 
 jobs:
   backend:
     uses: dezwier/learnfromdata/.github/workflows/app-backend.yml@main
     with:
+      shared-ref: ${{ inputs.shared-ref }}
       directory: backend
       python-version: "3.12"

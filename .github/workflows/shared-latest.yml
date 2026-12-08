@@ -1,0 +1,34 @@
+# This app's CI on learnfromdata's newest shared code, before `make shared` moves the app there
+# (learnfromdata shared/ci/SPEC.md, "Shared latest"). learnfromdata starts it after a change to
+# shared/; it also runs every night, and skips when the app is already on that commit.
+name: Shared latest
+
+on:
+  workflow_dispatch:
+    inputs:
+      shared-ref:
+        description: learnfromdata commit (full sha); empty means main
+        type: string
+        default: ""
+  schedule:
+    - cron: "23 4 * * *"
+
+jobs:
+  resolve:
+    uses: dezwier/learnfromdata/.github/workflows/app-shared-resolve.yml@main
+    with:
+      shared-ref: ${{ inputs.shared-ref }}
+
+  backend:
+    needs: resolve
+    if: needs.resolve.outputs.sha != ''
+    uses: ./.github/workflows/backend.yml
+    with:
+      shared-ref: ${{ needs.resolve.outputs.sha }}
+
+  flutter:
+    needs: resolve
+    if: needs.resolve.outputs.sha != ''
+    uses: ./.github/workflows/flutter.yml
+    with:
+      shared-ref: ${{ needs.resolve.outputs.sha }}
