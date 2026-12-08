@@ -51,7 +51,7 @@ def get_pack_image(
 def has_pack_image(row: KnowledgePackImage | None) -> bool:
     if row is None:
         return False
-    return bool(row.image_url) or bool(row.image_bytes)
+    return bool(row.image_url)
 
 
 def image_for_pack(session: Session, node_id: UUID, pack_index: int) -> dict:
@@ -71,30 +71,6 @@ def image_for_pack(session: Session, node_id: UUID, pack_index: int) -> dict:
     }
 
 
-def image_bytes_for_pack(
-    session: Session,
-    node_id: UUID,
-    pack_index: int,
-    *,
-    variant: str = "full",
-) -> tuple[bytes, str]:
-    row = get_pack_image(session, node_id, pack_index)
-    if row is None:
-        raise not_found("Atom image not found")
-    if variant == "thumb" and row.image_thumb_bytes:
-        return bytes(row.image_thumb_bytes), "image/jpeg"
-    if not row.image_bytes:
-        raise not_found("Atom image not found")
-    if variant == "thumb":
-        if not row.image_thumb_bytes:
-            _, thumb = prepare_node_images(bytes(row.image_bytes))
-            row.image_thumb_bytes = thumb
-            session.add(row)
-            session.flush()
-        return bytes(row.image_thumb_bytes), "image/jpeg"
-    return bytes(row.image_bytes), "image/png"
-
-
 def store_pack_image(
     session: Session,
     *,
@@ -106,13 +82,9 @@ def store_pack_image(
     row = get_pack_image(session, node_id, pack_index)
     if row is None:
         row = KnowledgePackImage(node_id=node_id, pack_index=pack_index)
-    if media.on():
-        media.put_pair(
-            media.pack_key(node_id, pack_index, "full"), media.pack_key(node_id, pack_index, "thumb"), full, thumb
-        )
-        full = thumb = None
-    row.image_bytes = full
-    row.image_thumb_bytes = thumb
+    media.put_pair(
+        media.pack_key(node_id, pack_index, "full"), media.pack_key(node_id, pack_index, "thumb"), full, thumb
+    )
     row.image_url = pack_image_path_for(node_id, pack_index)
     session.add(row)
     session.flush()

@@ -77,7 +77,6 @@ def test_image_generate_skips_when_present_unless_regenerate(client, auth, sessi
         name_key="softmax",
         description="Normalize scores.",
         image_url="/knowledge/nodes/x/image/file",
-        image_bytes=b"\x89PNG\r\n\x1a\n",
     )
     session.add(node)
     session.commit()

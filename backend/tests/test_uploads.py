@@ -29,9 +29,10 @@ def test_upload_node_image_stores_full_and_thumb(client, auth, session):
     assert body["incomplete"] is False
     assert body["image_url"] == f"/knowledge/nodes/{node.id}/image/file"
 
-    session.refresh(node)
-    assert node.image_bytes is not None
-    assert node.image_thumb_bytes is not None
+    from app.core import media
+
+    assert media.get_media().exists(media.node_key(node.id, "full"))
+    assert media.get_media().exists(media.node_key(node.id, "thumb"))
 
     file_resp = client.get(f"/api/v1/knowledge/nodes/{node.id}/image/file", headers=auth)
     assert file_resp.status_code == 200

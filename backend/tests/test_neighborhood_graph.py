@@ -290,7 +290,6 @@ def test_delete_knowledge_node_cascades_atoms_and_progress(client, auth, session
                 node_id=node.id,
                 pack_index=1,
                 image_url=f"/knowledge/nodes/{node.id}/packs/1/image/file",
-                image_bytes=b"\x89PNG\r\n\x1a\n",
             ),
             UserTopicEvent(
                 user_id=user.id,

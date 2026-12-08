@@ -26,7 +26,7 @@ def thumb_path_for(node_id: UUID) -> str:
 
 
 def has_image(node: KnowledgeNode) -> bool:
-    return bool(node.image_url) or bool(node.image_bytes)
+    return bool(node.image_url)
 
 
 def image_for_node(session: Session, node_id: UUID) -> dict:
@@ -42,37 +42,9 @@ def image_for_node(session: Session, node_id: UUID) -> dict:
     }
 
 
-def image_bytes_for_node(
-    session: Session,
-    node_id: UUID,
-    *,
-    variant: str = "full",
-) -> tuple[bytes, str]:
-    """Return (bytes, media_type). Persists a missing thumb derived from full when needed."""
-    node = session.get(KnowledgeNode, node_id)
-    if node is None:
-        raise not_found("Topic image not found")
-    if variant == "thumb" and node.image_thumb_bytes:
-        return bytes(node.image_thumb_bytes), "image/jpeg"
-    if not node.image_bytes:
-        raise not_found("Topic image not found")
-    if variant == "thumb":
-        if not node.image_thumb_bytes:
-            _, thumb = prepare_node_images(bytes(node.image_bytes))
-            node.image_thumb_bytes = thumb
-            session.add(node)
-            session.flush()
-        return bytes(node.image_thumb_bytes), "image/jpeg"
-    return bytes(node.image_bytes), "image/png"
-
-
 def store_generated_image(node: KnowledgeNode, raw: bytes) -> None:
     full, thumb = prepare_node_images(raw)
-    if media.on():
-        media.put_pair(media.node_key(node.id, "full"), media.node_key(node.id, "thumb"), full, thumb)
-        full = thumb = None
-    node.image_bytes = full
-    node.image_thumb_bytes = thumb
+    media.put_pair(media.node_key(node.id, "full"), media.node_key(node.id, "thumb"), full, thumb)
     node.image_url = image_path_for(node.id)
     # Thumb URL is always derived; keep image_url as the canonical full path.
 

@@ -31,6 +31,18 @@ def migrated():
 
 
 @pytest.fixture(autouse=True)
+def local_media(tmp_path, monkeypatch):
+    """Images go to a temporary folder (production: the R2 bucket)."""
+    from lfd_media import MediaConfig, MediaStore
+
+    from app.core import media
+
+    store = MediaStore(MediaConfig(local_dir=str(tmp_path / "media")))
+    monkeypatch.setattr(media, "get_media", lambda: store)
+    return store
+
+
+@pytest.fixture(autouse=True)
 def clean_db():
     with Session(engine, expire_on_commit=False) as session:
         session.exec(

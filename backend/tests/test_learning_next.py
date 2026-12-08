@@ -73,7 +73,6 @@ def test_learning_next_returns_seed_pack(client, auth, session, user):
         name_key="seed",
         description="x",
         image_url="/knowledge/nodes/placeholder/image/file",
-        image_bytes=b"fake-png",
     )
     session.add(seed)
     session.flush()

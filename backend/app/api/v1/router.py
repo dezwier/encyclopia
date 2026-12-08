@@ -35,13 +35,11 @@ from app.features.knowledge_graph.preferences import (
 from app.features.knowledge_graph.search import search_nodes
 from app.features.learning.service import learning_next
 from app.features.node_image.pack_service import (
-    image_bytes_for_pack,
     image_for_pack,
     pack_image_or_generate,
 )
 from app.features.node_image.pack_upload import upload_pack_image
 from app.features.node_image.service import (
-    image_bytes_for_node,
     image_for_node,
     image_or_generate,
 )
@@ -637,12 +635,11 @@ def get_knowledge_node_image_file(
     choice = (variant or "full").strip().lower()
     if choice not in {"full", "thumb"}:
         raise AppError("VALIDATION_ERROR", "variant must be full or thumb", 422)
-    from_bucket = media.bucket_response(media.node_key(node_id, choice))
-    if from_bucket is not None:
-        return from_bucket
-    payload, media_type = image_bytes_for_node(session, node_id, variant=choice)
-    session.commit()
-    return RawResponse(content=payload, media_type=media_type)
+    _ = session
+    stored = media.image_response(media.node_key(node_id, choice))
+    if stored is None:
+        raise not_found("Topic image not found")
+    return stored
 
 
 @router.get("/knowledge/nodes/{node_id}/image")
@@ -701,14 +698,11 @@ def get_knowledge_pack_image_file(
     choice = (variant or "full").strip().lower()
     if choice not in {"full", "thumb"}:
         raise AppError("VALIDATION_ERROR", "variant must be full or thumb", 422)
-    from_bucket = media.bucket_response(media.pack_key(node_id, pack_index, choice))
-    if from_bucket is not None:
-        return from_bucket
-    payload, media_type = image_bytes_for_pack(
-        session, node_id, pack_index, variant=choice
-    )
-    session.commit()
-    return RawResponse(content=payload, media_type=media_type)
+    _ = session
+    stored = media.image_response(media.pack_key(node_id, pack_index, choice))
+    if stored is None:
+        raise not_found("Pack image not found")
+    return stored
 
 
 @router.get("/knowledge/nodes/{node_id}/packs/{pack_index}/image")

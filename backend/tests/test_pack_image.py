@@ -71,7 +71,6 @@ def test_pack_image_generate_and_learning_next_fallback(client, auth, session):
         name_key="softmax-pack-img",
         description="Normalize scores.",
         image_url="/knowledge/nodes/placeholder/image/file",
-        image_bytes=_valid_png(),
     )
     session.add(node)
     session.commit()
@@ -170,7 +169,6 @@ def test_pack_image_skips_when_present_unless_regenerate(client, auth, session):
             node_id=node.id,
             pack_index=1,
             image_url=f"/knowledge/nodes/{node.id}/packs/1/image/file",
-            image_bytes=png,
         )
     )
     session.commit()
