@@ -1,0 +1,13 @@
+{
+  "_comment": "Files past the size budget (learnfromdata shared/ci/check_hotspots.py), at their current line count. Growing fails CI; after a split, rerun `make hotspot-baseline`.",
+  "files": {
+    "backend/app/api/v1/router.py": 797,
+    "flutter/lib/features/knowledge_graph/graph_controller.dart": 1216,
+    "flutter/lib/features/knowledge_graph/graph_screen.dart": 1422,
+    "flutter/lib/features/knowledge_graph/layout/graph_layout.dart": 1033,
+    "flutter/lib/features/knowledge_graph/ui/graph_view.dart": 806
+  },
+  "part_libraries": {
+    "flutter/lib/features/knowledge_graph/graph_controller.dart": 1494
+  }
+}

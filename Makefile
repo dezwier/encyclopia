@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron
+.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron hotspot-check hotspot-baseline
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -90,3 +90,12 @@ staging-refresh:
 
 status:
 	@:
+
+# File-size budget (learnfromdata shared/ci/check_hotspots.py; CI runs it too): no file past its cap,
+# known big ones in hotspot_allowlist.json may only shrink. After a split: make hotspot-baseline.
+HOTSPOTS ?= ../learnfromdata/shared/ci/check_hotspots.py
+hotspot-check:
+	python3 $(HOTSPOTS)
+
+hotspot-baseline:
+	python3 $(HOTSPOTS) --baseline
