@@ -5,6 +5,7 @@ Contract: learnfromdata shared/account/SPEC.md.
 
 from __future__ import annotations
 
+import contextlib
 import os
 
 from lfd_account import (
@@ -12,7 +13,7 @@ from lfd_account import (
     EmailInUse,
     FirebaseUnavailable,
     InvalidToken,
-    delete_user,
+    delete_user_after_rows,
     firebase_app,
     sign_in_with_token,
     verify_id_token,
@@ -48,16 +49,13 @@ def verify_firebase_id_token(id_token: str) -> Claims:
 
 
 def delete_firebase_user(uid: str | None) -> None:
-    """Delete the Firebase user before the app rows; a failure deletes nothing."""
-    if not uid:
-        return
-    _firebase()
-    try:
-        delete_user(uid)
-    except Exception as exc:
-        raise AppError(
-            "AUTH_UNAVAILABLE", "Could not delete the sign-in. Nothing was deleted; try again.", 502
-        ) from exc
+    """Delete the Firebase user once the account's rows are committed (lfd-account SPEC).
+
+    A failure is logged, never raised: the rows are gone, so the deletion succeeded.
+    """
+    with contextlib.suppress(AppError):
+        _firebase()  # without Firebase configured, the shared call below fails and logs
+    delete_user_after_rows(uid)
 
 
 def exchange_firebase_token(session: Session, id_token: str) -> tuple[User, str]:

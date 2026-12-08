@@ -2,8 +2,10 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlmodel import Session
 
 from app.core.config import get_settings
+from app.features.accounts.models import User
 
 KEY = "gateway-test-key-0123456789"
 BASE = "/api/v1/admin/lfd"
@@ -31,13 +33,21 @@ def test_users_with_uuid_ids(gateway: TestClient, user, other_user):
     assert gateway.patch(f"{BASE}/users/{user.id}", json={"is_admin": True}).json()["is_admin"] is True
 
 
-def test_delete_goes_through_firebase_first(gateway: TestClient, other_user, monkeypatch):
+def test_delete_removes_the_rows_then_the_firebase_user(gateway: TestClient, other_user, session, monkeypatch):
     from app.features.admin import api
 
-    deleted = []
-    monkeypatch.setattr(api, "delete_firebase_user", lambda uid: deleted.append(uid))
+    deleted, row_left_at_firebase = [], []
+    user_id = other_user.id
+
+    def delete_firebase(uid):
+        with Session(session.get_bind()) as other:
+            row_left_at_firebase.append(other.get(User, user_id))
+        deleted.append(uid)
+
+    monkeypatch.setattr(api, "delete_firebase_user", delete_firebase)
     assert gateway.delete(f"{BASE}/users/{other_user.id}").status_code == 204
     assert deleted == ["grace"]
+    assert row_left_at_firebase == [None]
     assert all(i["email"] != "grace@example.com" for i in gateway.get(f"{BASE}/users").json()["items"])
 
 

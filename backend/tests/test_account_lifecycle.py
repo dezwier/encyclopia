@@ -2,7 +2,7 @@
 
 from jobs_helpers import all_jobs
 from lfd_account import Claims
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode, KnowledgeRequest
@@ -64,18 +64,40 @@ def test_delete_data_keeps_account_and_shared_graph(client, auth, session, user)
 
 
 def test_delete_account_removes_user_and_firebase_user(client, auth, session, user, monkeypatch):
-    deleted = []
-    monkeypatch.setattr(
-        "app.api.v1.router.delete_firebase_user", lambda uid: deleted.append(uid)
-    )
-    _focus(client, auth)
+    deleted, row_left_at_firebase = [], []
     uid, user_id = user.firebase_uid, user.id
+
+    def delete_firebase(uid):  # Firebase goes last (lfd-account SPEC): the rows are committed by then
+        with Session(session.get_bind()) as other:
+            row_left_at_firebase.append(other.get(User, user_id))
+        deleted.append(uid)
+
+    monkeypatch.setattr("app.api.v1.router.delete_firebase_user", delete_firebase)
+    _focus(client, auth)
 
     assert client.delete("/api/v1/account", headers=auth).status_code == 204
 
     session.expire_all()
     assert session.get(User, user_id) is None
     assert deleted == [uid]
+    assert row_left_at_firebase == [None]
     assert session.exec(select(KnowledgeNode)).all() != []
     assert all(job.owner is None for job in all_jobs(session))
     assert client.get("/api/v1/me", headers=auth).status_code == 401
+
+
+def test_a_failing_firebase_deletion_still_deletes_the_account(client, auth, session, user, monkeypatch):
+    """The rows are gone, so the request succeeded; the leftover sign-in is logged."""
+    from lfd_account import firebase
+
+    def down(uid):
+        raise RuntimeError("firebase down")
+
+    monkeypatch.setattr(firebase, "delete_user", down)
+    monkeypatch.setattr("app.features.accounts.firebase_auth._firebase", lambda: None)
+    user_id = user.id
+
+    assert client.delete("/api/v1/account", headers=auth).status_code == 204
+
+    session.expire_all()
+    assert session.get(User, user_id) is None

@@ -24,13 +24,14 @@ from app.features.platform.jobs import queue
 
 
 def _delete_user(session: Session, user_id: UUID) -> None:
-    """As DELETE /account: Firebase first, then the rows."""
+    """As DELETE /account: the rows, then the Firebase user."""
     user = session.get(User, user_id)
     if user is None:
         return
-    delete_firebase_user(user.firebase_uid)
+    uid = user.firebase_uid
     delete_account(session, user)
     session.commit()
+    delete_firebase_user(uid)
 
 
 router = admin_router(

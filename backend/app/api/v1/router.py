@@ -214,13 +214,11 @@ def delete_my_account(
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Delete the Firebase user, then the user's rows and the user.
-
-    Firebase goes first (SPEC.md): if it fails, nothing is deleted.
-    """
-    delete_firebase_user(user.firebase_uid)
+    """Delete the rows and the user, then the Firebase user (lfd-account SPEC: a failing row keeps the sign-in)."""
+    uid = user.firebase_uid
     delete_account(session, user)
     session.commit()
+    delete_firebase_user(uid)
     return Response(status_code=204)
 
 
