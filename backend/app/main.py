@@ -43,13 +43,18 @@ def create_app() -> FastAPI:
     )
 
     # Firebase App Check (learnfromdata shared/app_check/SPEC.md): every app request is counted
-    # (valid, missing, invalid; search "App Check" in the logs). Nothing is enforced yet. The
-    # paths to enforce are the AI and upload ones: /knowledge/focus, /knowledge/nodes
-    # (content, images, uploads), /me/photo.
+    # (valid, missing, invalid; search "App Check" in the logs). With APP_CHECK_ENFORCE=1 the
+    # paths that cost money or store files answer 403 without a valid token.
     prefix = settings.api_v1_prefix
     app.add_middleware(
         AppCheck,
-        enforce=[],
+        enforce=[
+            f"POST {prefix}/knowledge/focus",  # AI: a new topic map
+            f"POST {prefix}/knowledge/nodes/*/content",  # AI: packs and quizzes
+            f"POST,PUT {prefix}/knowledge/nodes/*/image",  # AI image, or an upload
+            f"POST,PUT {prefix}/knowledge/nodes/*/packs/*/image",
+            f"PUT {prefix}/me/photo",  # profile photo upload
+        ],
         # Called by something other than the app: the platform's usage charts (own key) and the
         # shared admin pages on the web admin.
         exempt=[f"{prefix}/internal", f"{prefix}/admin/lfd"],
