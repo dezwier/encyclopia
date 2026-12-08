@@ -17,6 +17,7 @@ import 'ui/graph_view.dart';
 import 'ui/jobs_chrome.dart';
 import 'ui/learn_sheet.dart';
 import 'ui/learning_track_sheet.dart';
+import 'ui/manage_topic_dialog.dart';
 import 'ui/search_bar.dart';
 import 'ui/testing_track_sheet.dart';
 import 'ui/topic_relations_sheet.dart';
@@ -682,56 +683,19 @@ class _GraphScreenState extends State<GraphScreen>
   Future<void> _manageHighlighted(GraphController graph) async {
     final node = _highlighted;
     if (node == null) return;
-    final titleCtrl = TextEditingController(text: node.title);
-    final descCtrl = TextEditingController(text: (node.description ?? '').trim());
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) {
-        final scheme = Theme.of(context).colorScheme;
-        return AlertDialog(
-          title: const Text('Manage topic'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Title'),
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descCtrl,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                  minLines: 4,
-                  maxLines: 10,
-                  textCapitalization: TextCapitalization.sentences,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: scheme.error),
-              onPressed: () => Navigator.pop(context, 'delete'),
-              child: const Text('Delete'),
-            ),
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, 'save'), child: const Text('Save')),
-          ],
-        );
-      },
+    final choice = await showManageTopicDialog(
+      context,
+      title: node.title,
+      description: (node.description ?? '').trim(),
     );
-    final title = titleCtrl.text.trim();
-    final description = descCtrl.text.trim();
-    titleCtrl.dispose();
-    descCtrl.dispose();
-    if (!mounted || result == null) return;
-    if (result == 'delete') {
+    if (!mounted || choice == null) return;
+    if (choice.action == 'delete') {
       await _confirmDeleteHighlighted(graph);
       return;
     }
-    if (result != 'save' || title.isEmpty) return;
+    final title = choice.title;
+    final description = choice.description;
+    if (choice.action != 'save' || title.isEmpty) return;
     final ok = await graph.updateNode(id: node.id, title: title, description: description);
     if (!ok || !mounted) return;
     setState(() {
