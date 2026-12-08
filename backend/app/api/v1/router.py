@@ -5,13 +5,15 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile
 from fastapi.responses import Response as RawResponse
+from lfd_analytics import events_router
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from app.core import media
+from app.core.analytics import analytics
 from app.core.db import get_session
 from app.core.errors import AppError, forbidden, not_found
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_current_user_id_optional
 from app.features.accounts.firebase_auth import delete_firebase_user, exchange_firebase_token
 from app.features.accounts.lifecycle import delete_account, delete_user_data
 from app.features.accounts.models import User
@@ -59,6 +61,8 @@ from app.features.user_events.affinity import topic_affinity
 from app.features.user_events.service import record_events
 
 router = APIRouter()
+# POST /analytics/events: the phone's usage events (shared lfd-analytics); also before sign-in.
+router.include_router(events_router(analytics, user_id=get_current_user_id_optional))
 
 
 @router.get("/config/app-version")
@@ -307,6 +311,7 @@ def post_me_reviews_submit(
         answer_fields=answer_fields,
     )
     session.commit()
+    analytics.track(user.id, "review_answered", {"check": body.check_kind, "correct": body.correct})
     return result
 
 
@@ -486,6 +491,7 @@ def knowledge_focus(
         expand=body.expand,
     )
     session.commit()
+    analytics.track(user.id, "topic_expanded" if body.expand else "topic_opened", {"queued": status == 202})
     response.status_code = status
     return payload
 
@@ -542,6 +548,8 @@ def post_quiz_bit_feedback(
         session, user=user, bit_id=bit_id, rating=body.rating
     )
     session.commit()
+    if body.rating is not None:
+        analytics.track(user.id, "quiz_rated", {"up": body.rating > 0})
     return payload
 
 
@@ -570,6 +578,8 @@ def post_knowledge_node_content(
         new_pack=body.new_pack,
     )
     session.commit()
+    if body.expand:
+        analytics.track(user.id, "content_requested", {"new_pack": body.new_pack, "queued": status == 202})
     response.status_code = status
     return payload
 

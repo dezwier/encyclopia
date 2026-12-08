@@ -1,6 +1,7 @@
 """Import every table model so SQLModel.metadata is complete."""
 
 from app.core.admin_config import LfdConfig, LfdConfigHistory
+from app.core.analytics import LfdEvents
 from app.features.accounts.models import User
 from app.features.content.models import KnowledgeBit, QuizBitFeedback
 from app.features.knowledge_graph.node_models import (
@@ -39,4 +40,5 @@ def register_models() -> None:
         RankingConfig,
         LfdConfig,
         LfdConfigHistory,
+        LfdEvents,
     )

@@ -39,7 +39,7 @@ def clean_db():
                 "knowledge_edges, knowledge_nodes, knowledge_bits, knowledge_pack_images, "
                 "lfd_llm_usage, generation_job_watchers, lfd_jobs, "
                 "worker_heartbeats, cron_runs, ranking_config, lfd_cron_settings, "
-                "lfd_config, lfd_config_history, users RESTART IDENTITY CASCADE"
+                "lfd_config, lfd_config_history, lfd_events, users RESTART IDENTITY CASCADE"
             )
         )
         session.commit()

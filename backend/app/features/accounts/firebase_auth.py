@@ -19,6 +19,7 @@ from lfd_account import (
 )
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import create_access_token
@@ -61,20 +62,27 @@ def delete_firebase_user(uid: str | None) -> None:
 
 def exchange_firebase_token(session: Session, id_token: str) -> tuple[User, str]:
     """Find or create the user of a Firebase ID token (shared lfd-account rules) and a session."""
+    providers: list[str | None] = []
+
+    def create(c: Claims) -> User:
+        providers.append(c.provider)
+        return User(firebase_uid=c.uid, email=c.email, display_name=c.name or c.email, timezone="UTC")
+
     try:
-        user = sign_in_with_token(
+        result = sign_in_with_token(
             session,
             id_token,
             model=User,
             verify=lambda token: verify_firebase_id_token(token),
-            create=lambda c: User(
-                firebase_uid=c.uid, email=c.email, display_name=c.name or c.email, timezone="UTC"
-            ),
-        ).user
+            create=create,
+        )
     except EmailInUse as exc:
         raise AppError(
             "email_in_use",
             "This email already has an account. Sign in with your original method.",
             409,
         ) from exc
+    user = result.user
+    if result.created:
+        analytics.track(user.id, "signed_up", {"provider": providers[0] if providers else None})
     return user, create_access_token(user.id)

@@ -8,3 +8,10 @@ jobs:
     enabled: true
     schedule: "0 6 * * *"
     params: {}
+
+  # Delete usage events (lfd_events) older than keep_days (learnfromdata shared/analytics/SPEC.md).
+  - id: analytics_prune
+    enabled: true
+    schedule: "30 3 * * 0"
+    params:
+      keep_days: 400

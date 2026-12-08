@@ -30,10 +30,19 @@ def ranking_daily(_params: dict) -> int:
     return 0
 
 
+def analytics_prune(params: dict) -> int:
+    """Delete usage events older than keep_days (shared lfd-analytics)."""
+    from app.core.analytics import analytics
+
+    removed = analytics.prune(keep_days=int(params.get("keep_days", 400)))
+    log.info("analytics_prune: %d events removed", removed)
+    return 0
+
+
 def scheduler() -> Scheduler:
     return Scheduler(
         lambda: load_jobs(CRONS_YAML, overlay=cron_settings().overlay),  # the admin's settings over the YAML
-        {"ranking_daily": ranking_daily},
+        {"ranking_daily": ranking_daily, "analytics_prune": analytics_prune},
         SqlRunLog(engine),
         lock=lambda: advisory_lock(engine, "encyclopia-cron"),
     )

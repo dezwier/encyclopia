@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -8,6 +10,7 @@ import 'package:lfd_errors/lfd_errors.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 
 import 'app.dart';
+import 'core/analytics/app_analytics.dart';
 import 'core/config.dart';
 import 'core/firebase/firebase_options.dart';
 import 'core/networking/api_client.dart';
@@ -42,6 +45,7 @@ Future<void> main() async {
     ),
   );
   api.refreshIdToken = auth.refreshSession;
+  unawaited(startAnalytics(api)); // app_open, with the stored session's token when signed in
   final graph = GraphController(api: api);
   final appUpdate = AppUpdate(
     fetchPolicy: () => api.get('/config/app-version', retry: false),

@@ -34,7 +34,11 @@ def create_app() -> FastAPI:
     app.add_middleware(
         RateLimit,
         default=Rule("", 300, 60),
-        rules=[Rule("/api/v1/auth/firebase", 30), Rule("/api/v1/me/photo", 30)],
+        rules=[
+            Rule("/api/v1/auth/firebase", 30),
+            Rule("/api/v1/me/photo", 30),
+            Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
+        ],
         key=bearer_user(decode_access_token),
     )
 

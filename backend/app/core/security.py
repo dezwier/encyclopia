@@ -47,3 +47,19 @@ def get_current_user(
     if user is None:
         raise AppError("UNAUTHORIZED", "Not authenticated", 401)
     return user
+
+
+def get_current_user_id_optional(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    session: Session = Depends(get_session),
+) -> UUID | None:
+    """The signed-in user's id, or None without a valid session (never 401)."""
+    from app.features.accounts.models import User
+
+    if credentials is None or not credentials.credentials:
+        return None
+    try:
+        user_id = decode_access_token(credentials.credentials)
+    except AppError:
+        return None
+    return user_id if session.get(User, user_id) is not None else None

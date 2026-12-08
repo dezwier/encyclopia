@@ -3,7 +3,8 @@
 The knowledge graph is shared, so nodes, edges, bits and images stay. What the
 user made for themselves goes: reviews, topic events, quiz feedback, job
 watches and focus requests. Generation jobs and LLM usage are kept for cost
-accounting but no longer point at the user once the account is gone.
+accounting but no longer point at the user once the account is gone. Usage events
+(lfd_events) go with the account.
 """
 
 from __future__ import annotations
@@ -41,4 +42,7 @@ def delete_account(session: Session, user: User) -> None:
     from app.features.platform.llm import get_llm
 
     get_llm().store.forget_user(user.id)
+    from app.core.analytics import analytics
+
+    analytics.forget(user.id)
     session.delete(user)

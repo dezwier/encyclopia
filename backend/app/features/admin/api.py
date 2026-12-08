@@ -1,4 +1,4 @@
-"""The shared admin pages, Users, Ops and Config (learnfromdata shared/admin/SPEC.md), for Encyclopia.
+"""The shared admin pages, Users, Ops, Config and Analytics (learnfromdata shared/admin/SPEC.md), for Encyclopia.
 
 Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) gets in, with
 ADMIN_GATEWAY_KEY. Ops shows the job queue and the scheduled jobs (app/cron/crons.yaml), whose
@@ -13,6 +13,7 @@ from lfd_jobs.runlog import SqlRunLog
 from sqlmodel import Session
 
 from app.core.admin_config import config
+from app.core.analytics import analytics
 from app.core.config import get_settings
 from app.core.db import engine, get_session
 from app.cron.config import CRONS_YAML, cron_settings
@@ -47,5 +48,6 @@ router = admin_router(
         cron_defaults=lambda: load_jobs(CRONS_YAML, env={}),
         cron_settings=cron_settings(),
         config=config,
+        analytics=analytics,
     )
 )
