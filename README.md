@@ -66,8 +66,6 @@ flutter test
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
-The same Flutter UI is served at https://web-production-82d46b.up.railway.app. It is a release build of this client, with `API_BASE_URL` set to the API. `make deploy-web` uploads `flutter/` and Railway builds it.
-
 Sign-in uses this app's `learnfromai` Firebase project, including the Adaptive Mastery web app. Do not reuse an Archipelago, Mesozoica, or CycleTravels Firebase app. For the Auth emulator, run the emulator and set `FIREBASE_AUTH_EMULATOR_HOST` on the API.
 
 The API JWT is stored with `flutter_secure_storage`.

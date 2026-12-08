@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron deploy-web
+.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -48,9 +48,6 @@ deploy-worker:
 
 deploy-cron:
 	railway up backend --path-as-root --service cron --environment production --detach -m "Deploy Adaptive Mastery cron"
-
-deploy-web:
-	railway up flutter --path-as-root --service web --environment production --project adaptive-mastery --detach -m "Deploy Adaptive Mastery web"
 
 # Your phone and the stores: learnfromdata/shared/deploy, next to this repo.
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy

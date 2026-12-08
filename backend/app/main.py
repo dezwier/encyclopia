@@ -43,9 +43,8 @@ def create_app() -> FastAPI:
     )
 
     # Firebase App Check (learnfromdata shared/app_check/SPEC.md): every app request is counted
-    # (valid, missing, invalid; search "App Check" in the logs). Nothing is enforced: the web build
-    # (web-production-82d46b) calls the same paths without a token. Without the web build, the
-    # paths to enforce would be the AI and upload ones: /knowledge/focus, /knowledge/nodes
+    # (valid, missing, invalid; search "App Check" in the logs). Nothing is enforced yet. The
+    # paths to enforce are the AI and upload ones: /knowledge/focus, /knowledge/nodes
     # (content, images, uploads), /me/photo.
     prefix = settings.api_v1_prefix
     app.add_middleware(
