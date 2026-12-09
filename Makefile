@@ -53,12 +53,12 @@ deploy-cron:
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 # In `make release ios|android` those words pick the store; they don't build.
-# make phone: a release build against staging (main); make phone-prod against production.
+# make phone: this checkout (main) against staging; make phone-prod: the production branch against production.
 phone ios android:
 	$(if $(filter release,$(MAKECMDGOALS)),@:,cd $(FLUTTER) && $(if $(filter phone,$@),API_BASE_URL=$(STAGING_API) )$(abspath $(DEPLOY)) $@)
 
 phone-prod:
-	cd $(FLUTTER) && $(abspath $(DEPLOY)) phone
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) phone-prod
 
 # make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
 # (to both stores, or only the one named).
