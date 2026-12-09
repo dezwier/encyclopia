@@ -114,12 +114,12 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/branding/app_icon.png
+  image_path: assets/branding/app_icon_dark.png
   image_path_ios_dark_transparent: assets/branding/app_icon_fg_dark.png
   image_path_ios_tinted_grayscale: assets/branding/app_icon_fg.png
   desaturate_tinted_to_grayscale_ios: true
-  adaptive_icon_background: "#F4F1EA"
-  adaptive_icon_foreground: assets/branding/app_icon_fg.png
+  adaptive_icon_background: "#16181C"
+  adaptive_icon_foreground: assets/branding/app_icon_fg_dark.png
   remove_alpha_ios: true
 
 flutter_native_splash:
