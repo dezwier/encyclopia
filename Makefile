@@ -2,7 +2,7 @@ BACKEND=backend
 FLUTTER=flutter
 PY=$(BACKEND)/.venv/bin
 
-.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron hotspot-check hotspot-baseline
+.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone phone-prod ios android backend-install backend-test backend-run worker cron migrate seed run-app run-app-prod flutter-test flutter-analyze deploy-api deploy-worker deploy-cron hotspot-check hotspot-baseline
 
 backend-install:
 	python3.13 -m venv $(BACKEND)/.venv
@@ -53,8 +53,12 @@ deploy-cron:
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 # In `make release ios|android` those words pick the store; they don't build.
+# make phone: a release build against staging (main); make phone-prod against production.
 phone ios android:
-	$(if $(filter release,$(MAKECMDGOALS)),@:,cd $(FLUTTER) && $(abspath $(DEPLOY)) $@)
+	$(if $(filter release,$(MAKECMDGOALS)),@:,cd $(FLUTTER) && $(if $(filter phone,$@),API_BASE_URL=$(STAGING_API) )$(abspath $(DEPLOY)) $@)
+
+phone-prod:
+	cd $(FLUTTER) && $(abspath $(DEPLOY)) phone
 
 # make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
 # (to both stores, or only the one named).

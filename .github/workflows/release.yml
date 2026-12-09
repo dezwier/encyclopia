@@ -11,6 +11,8 @@ jobs:
     uses: dezwier/learnfromdata/.github/workflows/app-release.yml@main
     with:
       directory: flutter
+      # Betas are built against staging (learnfromdata shared/deploy/README.md).
+      staging-api: https://api-staging-99279361.up.railway.app
       bundle-id: ai.learnfromdata.encyclopia
       package-name: ai.learnfromdata.encyclopia
     secrets: inherit
