@@ -28,7 +28,6 @@ def test_an_enforced_path_needs_a_valid_token():
         ("POST", f"/api/v1/knowledge/nodes/{NODE}/content"),
         ("POST", f"/api/v1/knowledge/nodes/{NODE}/image"),
         ("PUT", f"/api/v1/knowledge/nodes/{NODE}/packs/0/image"),
-        ("PUT", "/api/v1/me/photo"),
     ]:
         for headers in ({}, {"X-Firebase-AppCheck": "forged"}):
             response = client.request(method, path, json={}, headers=headers)

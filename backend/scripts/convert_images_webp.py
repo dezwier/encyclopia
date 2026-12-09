@@ -2,8 +2,7 @@
 
 Topic and pack images: every ``nodes/<id>/`` and ``packs/<id>/<n>/`` folder in the media
 store with a legacy ``full.png`` / ``thumb.jpg`` gets ``full.webp`` + ``thumb.webp`` (made
-from the PNG, else the JPEG). Profile photos: JPEG ``users.photo_bytes`` become the 512 px
-WebP square. Idempotent: what is already WebP is skipped.
+from the PNG, else the JPEG). Idempotent: what is already WebP is skipped.
 
 The database holds no keys (image_url is the API route, ``/knowledge/nodes/<id>/image/file``),
 so it needs no update for the images; the script checks that and reports any that differ.
@@ -25,13 +24,10 @@ import argparse
 import sys
 from collections import defaultdict
 
-from lfd_media.optimize import thumbnail_webp
 from sqlmodel import Session, select
 
 from app.core import media
 from app.core.db import engine
-from app.features.accounts.models import User
-from app.features.accounts.photo import photo_type
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.pack_models import KnowledgePackImage
 from app.model_registry import register_models
@@ -109,29 +105,6 @@ def check_references(session: Session) -> dict[str, int]:
     return counts
 
 
-def convert_photos(session: Session, *, dry_run: bool) -> dict[str, int]:
-    counts = defaultdict(int)
-    users = session.exec(select(User).where(User.photo_bytes.is_not(None))).all()
-    for user in users:
-        data = bytes(user.photo_bytes)
-        if photo_type(data) == "image/webp":
-            counts["photos_already_webp"] += 1
-            continue
-        counts["photos_to_convert"] += 1
-        if dry_run:
-            continue
-        try:
-            user.photo_bytes = thumbnail_webp(data, square=True)
-        except Exception as exc:  # noqa: BLE001
-            say(f"FAILED photo of user {user.id}: {exc}")
-            counts["photos_failed"] += 1
-            continue
-        session.add(user)
-        session.commit()
-        counts["photos_converted"] += 1
-    return counts
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="count only, change nothing")
@@ -144,9 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     counts = convert_images(store, dry_run=args.dry_run, delete_old=args.delete_old)
     with Session(engine) as session:
         counts.update(check_references(session))
-        counts.update(convert_photos(session, dry_run=args.dry_run))
     say("summary: " + " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
-    return 1 if counts.get("failed") or counts.get("photos_failed") else 0
+    return 1 if counts.get("failed") else 0
 
 
 if __name__ == "__main__":

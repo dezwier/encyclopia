@@ -4,9 +4,9 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Response, UploadFile
-from fastapi.responses import Response as RawResponse
+from lfd_account import check_avatar
 from lfd_analytics import events_router
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session
 
 from app.core import media
@@ -17,12 +17,6 @@ from app.core.security import get_current_user, get_current_user_id_optional
 from app.features.accounts.firebase_auth import delete_firebase_user, exchange_firebase_token
 from app.features.accounts.lifecycle import delete_account, delete_user_data
 from app.features.accounts.models import User
-from app.features.accounts.photo import (
-    clear_photo,
-    clear_photo_bytes_if_external_url,
-    photo_bytes_for,
-    store_uploaded_photo,
-)
 from app.features.accounts.profile import merge_profile_prefs, profile_fields
 from app.features.content.service import content_for_node, content_or_expand
 from app.features.knowledge_graph.graph import focus_or_enqueue, graph_for_focus
@@ -103,9 +97,14 @@ class PreferencesBody(BaseModel):
 class MePatchBody(BaseModel):
     username: str | None = Field(default=None, max_length=200)
     full_name: str | None = Field(default=None, max_length=200)
-    photo_url: str | None = Field(default=None, max_length=2000)
+    avatar: str | None = None
     display_name: str | None = Field(default=None, max_length=200)
     timezone: str | None = Field(default=None, max_length=64)
+
+    @field_validator("avatar")
+    @classmethod
+    def _known_avatar(cls, value: str | None) -> str | None:
+        return None if value is None else check_avatar(value)
 
 
 class UserEventItem(BaseModel):
@@ -157,42 +156,10 @@ def patch_me(
         name = str(updates["full_name"]).strip()
         if name:
             user.display_name = name
-    profile_updates = {key: updates[key] for key in ("username", "full_name", "photo_url") if key in updates}
+    profile_updates = {key: updates[key] for key in ("username", "full_name", "avatar") if key in updates}
     if profile_updates:
-        if "photo_url" in profile_updates:
-            clear_photo_bytes_if_external_url(user, profile_updates.get("photo_url"))
         user.preferences = merge_profile_prefs(user.preferences, profile_updates)
     session.add(user)
-    session.commit()
-    session.refresh(user)
-    return _user_payload(user)
-
-
-@router.get("/me/photo")
-def get_me_photo(user: User = Depends(get_current_user)):
-    payload, media_type = photo_bytes_for(user)
-    return RawResponse(content=payload, media_type=media_type)
-
-
-@router.put("/me/photo")
-async def put_me_photo(
-    file: UploadFile = File(...),
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    raw = await file.read()
-    store_uploaded_photo(session, user, raw, content_type=file.content_type)
-    session.commit()
-    session.refresh(user)
-    return _user_payload(user)
-
-
-@router.delete("/me/photo")
-def delete_me_photo(
-    user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    clear_photo(session, user)
     session.commit()
     session.refresh(user)
     return _user_payload(user)
@@ -788,7 +755,7 @@ def _user_payload(user: User) -> dict:
         "display_name": profile["display_name"],
         "username": profile["username"],
         "full_name": profile["full_name"],
-        "photo_url": profile["photo_url"],
+        "avatar": profile["avatar"],
         "timezone": user.timezone,
         "is_admin": bool(user.is_admin),
         "preferences": {"neighborhood": neighborhood_counts(user)},

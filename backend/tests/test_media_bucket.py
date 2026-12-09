@@ -6,7 +6,6 @@ from lfd_media import MediaConfig, MediaStore
 from PIL import Image
 
 from app.core import media
-from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
 from app.features.node_image.service import image_path_for, store_generated_image
 from scripts import convert_images_webp
@@ -136,14 +135,11 @@ def test_legacy_images_are_served_until_converted(client, auth, session, monkeyp
         assert served.headers["location"] == f"https://media.example/nodes/{node.id}/{variant}.webp"
 
 
-def test_backfill_converts_idempotently_and_deletes_old_only_on_request(session, monkeypatch, user: User):
+def test_backfill_converts_idempotently_and_deletes_old_only_on_request(session, monkeypatch):
     s3 = _bucket(monkeypatch)
     node = _legacy_node(session, s3)
     s3.objects[f"packs/{node.id}/2/full.png"] = (_png((1024, 1024)), "image/png")
     s3.objects[f"packs/{node.id}/2/thumb.jpg"] = (_png((512, 512), "JPEG"), "image/jpeg")
-    user.photo_bytes = _png((600, 400), "JPEG")
-    session.add(user)
-    session.commit()
 
     before = dict(s3.objects)
     assert convert_images_webp.main(["--dry-run", "--delete-old"]) == 0
@@ -154,8 +150,6 @@ def test_backfill_converts_idempotently_and_deletes_old_only_on_request(session,
         assert s3.objects[f"{folder}/full.webp"][1] == "image/webp"
         assert s3.objects[f"{folder}/thumb.webp"][1] == "image/webp"
         assert f"{folder}/full.png" in s3.objects and f"{folder}/thumb.jpg" in s3.objects
-    session.refresh(user)
-    assert bytes(user.photo_bytes)[8:12] == b"WEBP"
 
     converted = dict(s3.objects)
     assert convert_images_webp.main(["--delete-old"]) == 0

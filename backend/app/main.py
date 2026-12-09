@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import lfd_errors
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -36,7 +37,6 @@ def create_app() -> FastAPI:
         default=Rule("", 300, 60),
         rules=[
             Rule("/api/v1/auth/firebase", 30),
-            Rule("/api/v1/me/photo", 30),
             Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
         ],
         key=bearer_user(decode_access_token),
@@ -53,7 +53,6 @@ def create_app() -> FastAPI:
             f"POST {prefix}/knowledge/nodes/*/content",  # AI: packs and quizzes
             f"POST,PUT {prefix}/knowledge/nodes/*/image",  # AI image, or an upload
             f"POST,PUT {prefix}/knowledge/nodes/*/packs/*/image",
-            f"PUT {prefix}/me/photo",  # profile photo upload
         ],
         # Called by something other than the app: the platform's usage charts (own key) and the
         # shared admin pages on the web admin.
@@ -73,7 +72,7 @@ def create_app() -> FastAPI:
     def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
-            content={"code": "VALIDATION_ERROR", "message": "Request validation failed", "details": {"errors": exc.errors()}},
+            content={"code": "VALIDATION_ERROR", "message": "Request validation failed", "details": {"errors": jsonable_encoder(exc.errors())}},
         )
 
     @app.get("/health")

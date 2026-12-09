@@ -1,6 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_controller.dart';
@@ -53,9 +53,6 @@ class ProfileHud extends StatelessWidget {
     final auth = context.watch<AuthController>();
     final profile = auth.user;
     final name = profile?.hudName ?? 'Learner';
-    final initial = profile?.initial ?? 'L';
-    final photoUrl = profile?.photoUrl;
-    final photoBytes = auth.photoBytes;
 
     const nameColor = Color(0xFFF8F4EC);
     final muted = Colors.white.withValues(alpha: 0.82);
@@ -72,9 +69,9 @@ class ProfileHud extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _AvatarWithLevel(
-                initial: initial,
-                photoUrl: photoUrl,
-                photoBytes: photoBytes,
+                avatar: profile?.avatar,
+                seed: profile?.id ?? '',
+                loading: profile == null && auth.loading,
                 level: placeholderLevel,
               ),
               const SizedBox(width: 10),
@@ -190,27 +187,22 @@ class ProfileHud extends StatelessWidget {
 
 class _AvatarWithLevel extends StatelessWidget {
   const _AvatarWithLevel({
-    required this.initial,
+    required this.avatar,
+    required this.seed,
+    required this.loading,
     required this.level,
-    this.photoUrl,
-    this.photoBytes,
   });
 
-  final String initial;
+  final String? avatar;
+  final Object seed;
+  final bool loading;
   final int level;
-  final String? photoUrl;
-  final Uint8List? photoBytes;
 
   static const double _size = 52;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final memory = photoBytes != null && photoBytes!.isNotEmpty;
-    final network = !memory &&
-        photoUrl != null &&
-        photoUrl!.trim().isNotEmpty &&
-        (photoUrl!.startsWith('http://') || photoUrl!.startsWith('https://'));
     return SizedBox(
       width: _size + 4,
       height: _size + 4,
@@ -235,19 +227,9 @@ class _AvatarWithLevel extends StatelessWidget {
                 ],
               ),
               clipBehavior: Clip.antiAlias,
-              child: memory
-                  ? Image.memory(
-                      photoBytes!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _Initial(initial: initial),
-                    )
-                  : network
-                      ? Image.network(
-                          photoUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _Initial(initial: initial),
-                        )
-                      : _Initial(initial: initial),
+              child: loading
+                  ? const PulsePlaceholder(borderRadius: BorderRadius.all(Radius.circular(_size / 2)))
+                  : LfdAvatar(id: avatar, seed: seed, size: _size),
             ),
           ),
           Positioned(
@@ -280,26 +262,6 @@ class _AvatarWithLevel extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Initial extends StatelessWidget {
-  const _Initial({required this.initial});
-
-  final String initial;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Color(0xFF5C6370),
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-        ),
       ),
     );
   }

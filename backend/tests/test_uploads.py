@@ -1,10 +1,9 @@
-"""Topic image and profile photo uploads."""
+"""Topic image uploads."""
 
 from io import BytesIO
 
 from PIL import Image
 
-from app.features.accounts.models import User
 from app.features.knowledge_graph.node_models import KnowledgeNode
 
 
@@ -51,30 +50,3 @@ def test_upload_node_image_rejects_non_image(client, auth, admin, session):
     )
     assert response.status_code == 422
 
-
-def test_profile_photo_upload_and_delete(client, auth, session, user: User):
-    uploaded = client.put(
-        "/api/v1/me/photo",
-        headers=auth,
-        files={"file": ("avatar.png", _png_bytes(400), "image/png")},
-    )
-    assert uploaded.status_code == 200
-    assert uploaded.json()["photo_url"] == "/me/photo"
-
-    session.refresh(user)
-    assert user.photo_bytes is not None
-    assert bytes(user.photo_bytes)[8:12] == b"WEBP"
-
-    served = client.get("/api/v1/me/photo", headers=auth)
-    assert served.status_code == 200
-    assert served.headers["content-type"].startswith("image/webp")
-    assert served.content == user.photo_bytes
-
-    cleared = client.delete("/api/v1/me/photo", headers=auth)
-    assert cleared.status_code == 200
-    assert cleared.json()["photo_url"] is None
-    session.refresh(user)
-    assert user.photo_bytes is None
-
-    missing = client.get("/api/v1/me/photo", headers=auth)
-    assert missing.status_code == 404

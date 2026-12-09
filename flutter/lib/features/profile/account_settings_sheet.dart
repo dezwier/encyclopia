@@ -1,12 +1,7 @@
-import 'dart:async';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
-import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/media/image_pick.dart';
 import '../auth/auth_controller.dart';
 import 'settings_app_tab.dart';
 
@@ -31,9 +26,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
   late final TabController _tabs;
   final _username = TextEditingController();
   final _fullName = TextEditingController();
-  String? _photoUrl;
+  String? _avatar;
   var _saving = false;
-  var _photoBusy = false;
   String? _error;
   var _tabIndex = 0;
 
@@ -48,7 +42,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
     final user = context.read<AuthController>().user;
     _username.text = user?.username ?? '';
     _fullName.text = user?.fullName ?? user?.displayName ?? '';
-    _photoUrl = user?.photoUrl;
+    _avatar = user?.avatar;
   }
 
   @override
@@ -71,48 +65,16 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
       _error = null;
     });
     try {
-      await auth.updateProfile(username: _username.text.trim(), fullName: _fullName.text.trim());
+      await auth.updateProfile(
+        username: _username.text.trim(),
+        fullName: _fullName.text.trim(),
+        avatar: _avatar != user.avatar ? _avatar : null,
+      );
       if (mounted) Navigator.of(context).pop();
     } catch (exc) {
       setState(() => _error = exc.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _pickPhoto() async {
-    final auth = context.read<AuthController>();
-    final picked = await pickImageBytes();
-    if (picked == null || !mounted) return;
-    setState(() {
-      _photoBusy = true;
-      _error = null;
-    });
-    try {
-      await auth.uploadPhoto(bytes: picked.bytes, filename: picked.filename, contentType: picked.mimeType);
-      if (!mounted) return;
-      setState(() => _photoUrl = auth.user?.photoUrl);
-    } catch (exc) {
-      if (mounted) setState(() => _error = exc.toString());
-    } finally {
-      if (mounted) setState(() => _photoBusy = false);
-    }
-  }
-
-  Future<void> _clearPhoto() async {
-    final auth = context.read<AuthController>();
-    setState(() {
-      _photoBusy = true;
-      _error = null;
-    });
-    try {
-      await auth.clearPhoto();
-      if (!mounted) return;
-      setState(() => _photoUrl = null);
-    } catch (exc) {
-      if (mounted) setState(() => _error = exc.toString());
-    } finally {
-      if (mounted) setState(() => _photoBusy = false);
     }
   }
 
@@ -169,14 +131,9 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
                   const Center(child: Text('Sign in to edit profile'))
                 else
                   ProfileTab(
-                    avatar: _ProfileAvatar(
-                      initial: user.initial,
-                      photoUrl: _photoUrl,
-                      photoBytes: context.watch<AuthController>().photoBytes,
-                      busy: _photoBusy,
-                      onPick: () => unawaited(_pickPhoto()),
-                      onClear: () => unawaited(_clearPhoto()),
-                    ),
+                    avatar: _avatar,
+                    avatarSeed: user.id,
+                    onAvatarChanged: (id) => setState(() => _avatar = id),
                     usernameController: _username,
                     fullNameController: _fullName,
                   ),
@@ -222,72 +179,6 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Single
             ),
         ],
       ),
-    );
-  }
-}
-
-/// The profile photo (or the initial) with Change photo and Remove photo.
-class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({
-    required this.initial,
-    required this.photoUrl,
-    required this.photoBytes,
-    required this.busy,
-    required this.onPick,
-    required this.onClear,
-  });
-
-  final String initial;
-  final String? photoUrl;
-  final Uint8List? photoBytes;
-  final bool busy;
-  final VoidCallback onPick;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final bytes = photoBytes;
-    final url = photoUrl?.trim() ?? '';
-    final hasPhoto = (bytes != null && bytes.isNotEmpty) || url.isNotEmpty;
-    ImageProvider? image;
-    if (bytes != null && bytes.isNotEmpty) {
-      image = MemoryImage(bytes);
-    } else if (url.startsWith('http://') || url.startsWith('https://')) {
-      image = NetworkImage(url);
-    }
-    return Column(
-      children: [
-        GestureDetector(
-          onTap: busy ? null : onPick,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: scheme.primary.withValues(alpha: 0.15),
-                backgroundImage: image,
-                onBackgroundImageError: image != null ? (_, _) {} : null,
-                child: image == null
-                    ? Text(
-                        initial,
-                        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 28),
-                      )
-                    : null,
-              ),
-              if (busy) const SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextButton(onPressed: busy ? null : onPick, child: const Text('Change photo')),
-        if (hasPhoto) TextButton(onPressed: busy ? null : onClear, child: const Text('Remove photo')),
-        Text(
-          'Upload a photo from your library.',
-          style: SettingsFormStyles.finePrintStyle(context),
-          textAlign: TextAlign.center,
-        ),
-      ],
     );
   }
 }

@@ -13,7 +13,7 @@ class UserProfile {
     this.email,
     this.username,
     this.fullName,
-    this.photoUrl,
+    this.avatar,
     this.isAdmin = false,
   });
 
@@ -23,7 +23,8 @@ class UserProfile {
   final String? email;
   final String? username;
   final String? fullName;
-  final String? photoUrl;
+  /// The shared avatar id (lfd_account `Avatars`); the API sends the user's fallback until one is picked.
+  final String? avatar;
   final bool isAdmin;
 
   String get hudName {
@@ -48,7 +49,7 @@ class UserProfile {
       email: json['email']?.toString(),
       username: json['username']?.toString(),
       fullName: json['full_name']?.toString(),
-      photoUrl: json['photo_url']?.toString(),
+      avatar: json['avatar']?.toString(),
       isAdmin: json['is_admin'] == true,
     );
   }
@@ -73,8 +74,6 @@ class AuthController extends ChangeNotifier implements AccountBackend {
   final ApiClient api;
   final Future<String?> Function() _freshIdToken;
   UserProfile? user;
-  /// Cached bytes for API-hosted `/me/photo` (not for external http URLs).
-  Uint8List? photoBytes;
   bool loading = false;
   String? error;
 
@@ -84,7 +83,6 @@ class AuthController extends ChangeNotifier implements AccountBackend {
     await api.tokens.write(response['access_token'] as String);
     user = UserProfile.fromJson(Map<String, dynamic>.from(response['user'] as Map));
     error = null;
-    await _refreshPhotoBytes();
     notifyListeners();
   }
 
@@ -92,7 +90,6 @@ class AuthController extends ChangeNotifier implements AccountBackend {
   Future<void> signedOut() async {
     await api.tokens.write(null);
     user = null;
-    photoBytes = null;
     notifyListeners();
   }
 
@@ -128,13 +125,11 @@ class AuthController extends ChangeNotifier implements AccountBackend {
     notifyListeners();
     try {
       user = UserProfile.fromJson(Map<String, dynamic>.from(await api.get('/me') as Map));
-      await _refreshPhotoBytes();
       error = null;
     } on ApiException catch (exc) {
       if (exc.status == 401) {
         error = 'Session expired';
         user = null;
-        photoBytes = null;
       } else {
         error = exc.message;
       }
@@ -147,61 +142,15 @@ class AuthController extends ChangeNotifier implements AccountBackend {
   Future<void> updateProfile({
     String? username,
     String? fullName,
-    String? photoUrl,
+    String? avatar,
   }) async {
     final body = <String, dynamic>{};
     if (username != null) body['username'] = username;
     if (fullName != null) body['full_name'] = fullName;
-    if (photoUrl != null) body['photo_url'] = photoUrl;
+    if (avatar != null) body['avatar'] = avatar;
     if (body.isEmpty) return;
     final raw = Map<String, dynamic>.from(await api.patch('/me', body: body) as Map);
     user = UserProfile.fromJson(raw);
-    if (photoUrl != null) await _refreshPhotoBytes();
     notifyListeners();
-  }
-
-  Future<void> uploadPhoto({
-    required List<int> bytes,
-    required String filename,
-    String? contentType,
-  }) async {
-    final raw = Map<String, dynamic>.from(
-      await api.putMultipart(
-        '/me/photo',
-        bytes: bytes,
-        filename: filename,
-        contentType: contentType,
-      ) as Map,
-    );
-    user = UserProfile.fromJson(raw);
-    photoBytes = Uint8List.fromList(bytes);
-    // Prefer server-normalized JPEG when available.
-    await _refreshPhotoBytes();
-    notifyListeners();
-  }
-
-  Future<void> clearPhoto() async {
-    final raw = Map<String, dynamic>.from(await api.delete('/me/photo') as Map);
-    user = UserProfile.fromJson(raw);
-    photoBytes = null;
-    notifyListeners();
-  }
-
-  bool get hasApiPhoto {
-    final url = user?.photoUrl?.trim() ?? '';
-    return url == '/me/photo' || url.endsWith('/me/photo');
-  }
-
-  Future<void> _refreshPhotoBytes() async {
-    if (!hasApiPhoto) {
-      photoBytes = null;
-      return;
-    }
-    try {
-      final bytes = await api.getBytes('/me/photo');
-      photoBytes = Uint8List.fromList(bytes);
-    } on ApiException {
-      photoBytes = null;
-    }
   }
 }
