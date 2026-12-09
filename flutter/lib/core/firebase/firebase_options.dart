@@ -1,10 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
-/// Web and iOS both use this app's `learnfromai` Firebase project.
+/// Web, iOS and Android all use this app's `learnfromai` Firebase project.
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) return web;
+    if (defaultTargetPlatform == TargetPlatform.android) return android;
     return DefaultFirebaseOptions._native;
   }
 
@@ -14,6 +15,14 @@ class DefaultFirebaseOptions {
     messagingSenderId: '124258867891',
     projectId: 'learnfromai',
     authDomain: 'learnfromai.firebaseapp.com',
+    storageBucket: 'learnfromai.firebasestorage.app',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyBl8OTJYiBumkvUEH5NXwWZwDErBR1s1M8',
+    appId: '1:124258867891:android:91b12f23bddb6d01962ec6',
+    messagingSenderId: '124258867891',
+    projectId: 'learnfromai',
     storageBucket: 'learnfromai.firebasestorage.app',
   );
 
