@@ -1,1 +1,1 @@
-The first release of Encyclopia: explore every topic on one living map, learn one small idea at a time, check yourself with quick questions, and review what you learned until you know it for good.
+A cleaner sign-in screen: sign in with email, Google or Apple, and the username you pick when you sign up is now kept. Cards now have real thickness when they turn. Plus fixes and improvements.
