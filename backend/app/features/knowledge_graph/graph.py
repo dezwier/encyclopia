@@ -67,9 +67,20 @@ def graph_for_focus(
     user: User,
     focus_id: UUID,
     record_event: bool = True,
+    prefetch: bool = False,
 ) -> dict:
+    """Neighborhood around [focus_id]. A prefetch only reads: no request, no event."""
     focus = ensure_focus_node(session, node_id=focus_id)
     counts = neighborhood_counts(user)
+    if prefetch:
+        payload = build_subgraph(
+            session,
+            focus,
+            max_extended=int(counts.get("extended") or 14),
+            counts=counts,
+        )
+        payload["request_id"] = None
+        return payload
     return _graph_payload(
         session, user=user, focus=focus, counts=counts, record_event=record_event
     )

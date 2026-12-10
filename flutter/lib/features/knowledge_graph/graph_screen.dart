@@ -134,6 +134,7 @@ class _GraphScreenState extends State<GraphScreen>
     _trailShown = List.of(graph.focusTrail);
     // Morph + camera done; thumbs fade in on settled tiles.
     graph.preloadGraphImages();
+    graph.prefetchNeighborGraphs();
     setState(() {});
   }
 
@@ -933,6 +934,8 @@ class _GraphScreenState extends State<GraphScreen>
     // Don't compete with focus morph — preload after settle (see _onLayoutMorphTick).
     if (!_layoutMorph.isAnimating) {
       graph.preloadGraphImages();
+      // Warm the tiles around the focus so the next tap opens without a fetch.
+      graph.prefetchNeighborGraphs();
     }
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final safeBottom = MediaQuery.paddingOf(context).bottom;

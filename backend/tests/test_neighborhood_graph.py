@@ -9,6 +9,7 @@ from sqlmodel import func, select
 from app.features.knowledge_graph.node_models import KnowledgeEdge, KnowledgeNode
 from app.features.knowledge_graph.preferences import neighborhood_counts
 from app.features.platform.jobs import jobs_table, public_state
+from app.features.user_events.models import UserTopicEvent
 
 _run_queued = run_queued
 
@@ -161,6 +162,26 @@ def test_resume_empty_and_latest(client, auth, other_auth, session):
     # No personal history → resume lands on a random shared topic (not an empty canvas).
     assert other.json()["focus_node_id"] is not None
     assert other.json()["nodes"]
+
+
+def test_graph_prefetch_records_nothing(client, auth, session):
+    queued = client.post("/api/v1/knowledge/focus", headers=auth, json={"topic": "dinosaurs", "expand": True})
+    focus_id = queued.json()["focus_node_id"]
+    _run_queued(session)
+    graph = client.get(f"/api/v1/knowledge/graph/{focus_id}", headers=auth).json()
+    neighbor = next(n["id"] for n in graph["nodes"] if n["id"] != focus_id)
+
+    prefetched = client.get(f"/api/v1/knowledge/graph/{neighbor}?prefetch=1", headers=auth)
+    assert prefetched.status_code == 200
+    assert prefetched.json()["focus_node_id"] == neighbor
+    assert prefetched.json()["request_id"] is None
+    events = session.exec(
+        select(func.count()).select_from(UserTopicEvent).where(UserTopicEvent.node_id == neighbor)
+    ).one()
+    assert events == 0
+    # Resume still lands where the user really was, not on the prefetched tile.
+    resumed = client.post("/api/v1/knowledge/focus", headers=auth, json={})
+    assert resumed.json()["focus_node_id"] == focus_id
 
 
 def test_knowledge_nodes_autocomplete(client, auth, session):

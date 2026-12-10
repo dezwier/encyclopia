@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -8,9 +9,10 @@ import 'models.dart';
 export 'models.dart';
 
 part 'graph_images.dart';
+part 'graph_prefetch.dart';
 
 class GraphController extends ChangeNotifier {
-  /// For the image part (graph_images.dart): an extension may not call notifyListeners itself.
+  /// For the part files (images, prefetch): an extension may not call notifyListeners itself.
   void _notifyImages() => notifyListeners();
 
   GraphController({
@@ -77,6 +79,13 @@ class GraphController extends ChangeNotifier {
   var _polling = false;
   var _disposed = false;
   Future<void>? _resumeInFlight;
+  final _graphCache = _GraphPayloadCache();
+  final List<String> _prefetchQueue = [];
+  Map<String, dynamic>? _prefetchedFor;
+  int _cacheGeneration = 0;
+  /// Latest [openExisting] call; an older one still in flight drops its result.
+  int _openSeq = 0;
+  bool _opening = false;
 
   String? get focusId {
     final raw = categoryGraph?['focus_node_id'];
@@ -373,8 +382,16 @@ class GraphController extends ChangeNotifier {
     Map<String, dynamic>? knownPayload,
     String? interestSource,
   }) async {
-    if (refreshing || loading) return;
+    // A tap while another open is in flight wins (the older result is dropped);
+    // other work (expand, first load) still blocks.
+    if (loading || (refreshing && !_opening)) return;
     if (focusId == id && categoryGraph != null && knownPayload == null) {
+      // Back on the shown focus: cancel any open still in flight.
+      _openSeq++;
+      if (_opening) {
+        refreshing = false;
+        _opening = false;
+      }
       suggestions = [];
       notifyListeners();
       if (interestSource != null && interestSource.isNotEmpty) {
@@ -388,19 +405,29 @@ class GraphController extends ChangeNotifier {
       }
       return;
     }
+    final seq = ++_openSeq;
     final first = categoryGraph == null;
+    final cached = knownPayload == null ? _graphCache.fresh(id) : null;
     loading = first;
     refreshing = !first;
+    _opening = true;
     error = null;
     candidates = [];
     suggestions = [];
     notifyListeners();
     try {
+      final Map<String, dynamic> payload;
       if (knownPayload != null && knownPayload['nodes'] is List) {
-        categoryGraph = knownPayload;
+        payload = knownPayload;
+      } else if (cached != null) {
+        payload = cached;
       } else {
-        categoryGraph = await _get('/knowledge/graph/$id');
+        payload = await _get('/knowledge/graph/$id');
+        _graphCache.put(id, payload);
       }
+      if (seq != _openSeq) return;
+      categoryGraph = payload;
+      if (cached != null) unawaited(_confirmOpen(id, payload));
       final openedId = focusId ?? id;
       _recordFocus(openedId, title: title ?? _titleForNode(openedId));
       if (interestSource != null && interestSource.isNotEmpty) {
@@ -413,11 +440,14 @@ class GraphController extends ChangeNotifier {
         );
       }
     } on ApiException catch (exc) {
-      error = exc.message;
+      if (seq == _openSeq) error = exc.message;
     } finally {
-      loading = false;
-      refreshing = false;
-      notifyListeners();
+      if (seq == _openSeq) {
+        loading = false;
+        refreshing = false;
+        _opening = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -679,6 +709,7 @@ class GraphController extends ChangeNotifier {
         }
         _recordFocus(focusId ?? openedId, title: title ?? _titleForNode(focusId ?? openedId));
         lastCompletedNodeId = openedId;
+        _invalidateGraphCache();
         notifyListeners();
         return;
       }
@@ -1036,6 +1067,7 @@ class GraphController extends ChangeNotifier {
                 : null;
             final loadId = resultFocus ?? tracked.nodeId;
             lastCompletedNodeId = loadId;
+            _invalidateGraphCache();
             lastCompletedJobType = tracked.type;
             lastCompletedPackIndex = tracked.packIndex ??
                 (result is Map ? (result['pack_index'] as num?)?.toInt() : null);
@@ -1145,6 +1177,8 @@ class GraphController extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> _post(String path, {Object? body}) async {
+    // Telemetry and quiz thumbs never change a neighborhood; everything else may.
+    if (path != '/me/events' && !path.endsWith('/feedback')) _invalidateGraphCache();
     final post = poster;
     if (post != null) return Map<String, dynamic>.from(await post(path, body: body));
     final client = api;
@@ -1158,6 +1192,7 @@ class GraphController extends ChangeNotifier {
     required String filename,
     String? contentType,
   }) async {
+    _invalidateGraphCache();
     final upload = uploader;
     if (upload != null) {
       return Map<String, dynamic>.from(
@@ -1177,6 +1212,7 @@ class GraphController extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> _patch(String path, {Object? body}) async {
+    _invalidateGraphCache();
     final patch = patcher;
     if (patch != null) return Map<String, dynamic>.from(await patch(path, body: body));
     final client = api;
@@ -1185,6 +1221,7 @@ class GraphController extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>> _delete(String path) async {
+    _invalidateGraphCache();
     final del = deleter;
     if (del != null) return Map<String, dynamic>.from(await del(path));
     final client = api;

@@ -739,11 +739,14 @@ def delete_knowledge_node_route(
 @router.get("/knowledge/graph/{focus_id}")
 def knowledge_graph_focus(
     focus_id: UUID,
+    prefetch: bool = False,
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    payload = graph_for_focus(session, user=user, focus_id=focus_id)
-    session.commit()
+    # prefetch=1: the app warming a neighbor before a tap; records nothing.
+    payload = graph_for_focus(session, user=user, focus_id=focus_id, prefetch=prefetch)
+    if not prefetch:
+        session.commit()
     return payload
 
 
