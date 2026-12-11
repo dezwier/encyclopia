@@ -60,7 +60,7 @@ phone ios android:
 phone-prod:
 	cd $(FLUTTER) && $(abspath $(DEPLOY)) phone-prod
 
-# make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
+# make release [patch|minor|major] [ios|android] [beta]: tag main (a beta: development) with the next version and push the tag; GitHub Actions then releases it
 # (to both stores, or only the one named).
 release:
 	cd $(FLUTTER) && $(abspath $(DEPLOY)) bump $(filter patch minor major ios android beta,$(MAKECMDGOALS))
