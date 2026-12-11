@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/networking/api_client.dart';
 import '../../core/networking/api_exception.dart';
+import 'graph_reads.dart';
 import 'models.dart';
+export 'graph_reads.dart';
 export 'models.dart';
 
 part 'graph_images.dart';
@@ -44,6 +46,11 @@ class GraphController extends ChangeNotifier {
   bool loading = false;
   bool refreshing = false;
   String? error;
+
+  /// API calls for the extensions in other libraries (graph_reads.dart); a POST may drop
+  /// cached neighborhoods, as from inside.
+  Future<Map<String, dynamic>> apiGet(String path) => _get(path);
+  Future<Map<String, dynamic>> apiPost(String path, {Object? body}) => _post(path, body: body);
 
   void clearError() {
     if (error == null) return;
@@ -451,87 +458,6 @@ class GraphController extends ChangeNotifier {
     }
   }
 
-  /// GET shared learn / example / check1–3 bits (never enqueues).
-  Future<TopicContent?> fetchContent(String nodeId) async {
-    try {
-      final raw = await _get('/knowledge/nodes/$nodeId/content');
-      return TopicContent.fromJson(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
-  }
-
-  /// Next learning-track pack from the focus tile's perspective.
-  ///
-  /// Pass [opening]: true for the first card (pack on the focus tile).
-  /// Without [pickedNodeId]: dice prefetch (unlearned on tile or generate).
-  /// With [pickedNodeId]: advance — that tile if ready, else neighborhood
-  /// unlearned (focus → children → others), else generate for picked.
-  /// Pass [excludeNodeId] + [excludePackIndex] to skip the on-screen pack.
-  Future<LearningNext?> fetchLearningNext(
-    String seedNodeId, {
-    String? excludeNodeId,
-    int? excludePackIndex,
-    bool opening = false,
-    String? pickedNodeId,
-  }) async {
-    try {
-      final params = <String>['seed_node_id=$seedNodeId'];
-      if (opening) params.add('opening=true');
-      if (pickedNodeId != null && pickedNodeId.isNotEmpty) {
-        params.add('picked_node_id=$pickedNodeId');
-      }
-      if (excludeNodeId != null &&
-          excludeNodeId.isNotEmpty &&
-          excludePackIndex != null &&
-          excludePackIndex > 0) {
-        params.add('exclude_node_id=$excludeNodeId');
-        params.add('exclude_pack_index=$excludePackIndex');
-      }
-      final raw = await _get('/me/learning-next?${params.join('&')}');
-      return LearningNext.fromJson(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
-  }
-
-  /// Topic iconic image URLs from the in-memory neighborhood graph, if present.
-  (String? full, String? thumb) imageUrlsForNode(String? nodeId) {
-    if (nodeId == null || nodeId.isEmpty) return (null, null);
-    final nodes = categoryGraph?['nodes'];
-    if (nodes is! List) return (null, null);
-    for (final raw in nodes) {
-      if (raw is Map && raw['id']?.toString() == nodeId) {
-        final url = raw['image_url']?.toString().trim();
-        final thumb = raw['image_thumb_url']?.toString().trim();
-        return (
-          (url == null || url.isEmpty) ? null : url,
-          (thumb == null || thumb.isEmpty) ? null : thumb,
-        );
-      }
-    }
-    return (null, null);
-  }
-
-  /// Image metadata for a node not present in the current neighborhood graph.
-  Future<({String? imageUrl, String? imageThumbUrl})?> fetchNodeImageMeta(String nodeId) async {
-    try {
-      final raw = await _get('/knowledge/nodes/$nodeId/image');
-      final url = raw['image_url']?.toString().trim();
-      final thumb = raw['image_thumb_url']?.toString().trim();
-      return (
-        imageUrl: (url == null || url.isEmpty) ? null : url,
-        imageThumbUrl: (thumb == null || thumb.isEmpty) ? null : thumb,
-      );
-    } on ApiException {
-      return null;
-    }
-  }
-
   /// Request shared content expand when incomplete; track the job like neighborhood.
   Future<TopicContent?> enqueueContent(
     String id, {
@@ -581,113 +507,6 @@ class GraphController extends ChangeNotifier {
     final hasIncomplete = packs.any((pack) => pack.incomplete);
     final newPack = packs.isNotEmpty && !hasIncomplete;
     return enqueueContent(id, title: title, newPack: newPack);
-  }
-
-  /// Leitner hub chart + due count for the testing track.
-  Future<LeitnerDistribution?> fetchReviewDistribution() async {
-    try {
-      final raw = await _get('/me/reviews/distribution');
-      return LeitnerDistribution.fromJson(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
-  }
-
-  /// Due packs for a review session (capped server-side).
-  Future<ReviewDueQueue?> fetchReviewDue({int limit = 10}) async {
-    try {
-      final raw = await _get('/me/reviews/due?limit=$limit');
-      return ReviewDueQueue.fromJson(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
-  }
-
-  /// Submit one testing-track answer and apply Leitner moves.
-  Future<ReviewSubmitResult?> submitReview({
-    required String nodeId,
-    required int packIndex,
-    required bool correct,
-    required String checkKind,
-    int? choiceIndex,
-    bool? answerBool,
-    String? answerText,
-  }) async {
-    try {
-      final raw = await _post(
-        '/me/reviews/submit',
-        body: {
-          'node_id': nodeId,
-          'pack_index': packIndex,
-          'correct': correct,
-          'check_kind': checkKind,
-          if (choiceIndex != null) 'choice_index': choiceIndex,
-          if (answerBool != null) 'answer_bool': answerBool,
-          if (answerText != null) 'answer_text': answerText,
-        },
-      );
-      return ReviewSubmitResult.fromJson(raw);
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
-  }
-
-  /// Fire-and-forget learn/example/check interaction (never blocks UI).
-  Future<void> trackEvent({
-    required String nodeId,
-    required String kind,
-    Map<String, dynamic>? payload,
-    DateTime? occurredAt,
-  }) async {
-    try {
-      await _post(
-        '/me/events',
-        body: {
-          'events': [
-            {
-              'node_id': nodeId,
-              'kind': kind,
-              'occurred_at': (occurredAt ?? DateTime.now().toUtc()).toIso8601String(),
-              if (payload != null) 'payload': payload,
-            },
-          ],
-        },
-      );
-    } catch (_) {
-      // Telemetry must not affect learning UX.
-    }
-  }
-
-  /// Fire-and-forget thumbs on a quiz bit (`1` / `-1`, or `null` to clear).
-  Future<void> submitQuizFeedback({
-    required String bitId,
-    required int? rating,
-  }) async {
-    final id = bitId.trim();
-    if (id.isEmpty) return;
-    if (rating != null && rating != 1 && rating != -1) return;
-    try {
-      await _post('/knowledge/bits/$id/feedback', body: {'rating': rating});
-    } catch (_) {
-      // Feedback must not block Next.
-    }
-  }
-
-  /// Profile affinity map: scored topics + edge clusters.
-  Future<Map<String, dynamic>?> fetchTopicAffinity({int limit = 24}) async {
-    try {
-      return await _get('/me/topic-affinity?limit=$limit');
-    } on ApiException catch (exc) {
-      error = exc.message;
-      notifyListeners();
-      return null;
-    }
   }
 
   /// POST focus; if a job is returned, track it without awaiting completion.
