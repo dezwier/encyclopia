@@ -22,14 +22,12 @@ from app.core.errors import generation_unavailable, rate_limited
 @lru_cache
 def get_llm() -> LLM:
     s = get_settings()
-    return LLM(
-        app="encyclopia",
-        api_key=s.openai_api_key or None,
+    # Models and image settings are lfd-llm's (its env names and defaults); the key also
+    # comes from backend/.env when run locally.
+    return LLM.from_env(
+        "encyclopia",
         store=UsageStore(engine),
-        model=s.openai_model,
-        image_model=s.openai_image_model,
-        image_size=s.openai_image_size,
-        image_quality=s.openai_image_quality,
+        api_key=s.openai_api_key or None,
         daily_limit_usd=s.llm_daily_limit_usd,
         user_limit=lambda _user_id: config.get("llm_user_daily_limit_usd") or None,
     )

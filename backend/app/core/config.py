@@ -19,12 +19,8 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-change-me"
     firebase_service_account_json: str = ""
     firebase_auth_emulator_host: str = ""
-    # OpenAI through lfd-llm (learnfromdata shared/llm/SPEC.md).
+    # OpenAI through lfd-llm (learnfromdata shared/llm/SPEC.md), which picks the models.
     openai_api_key: str = ""
-    openai_model: str = "gpt-5-mini"
-    openai_image_model: str = "gpt-image-2.5-flare"
-    openai_image_quality: str = "low"
-    openai_image_size: str = "1024x1024"
     cors_origins: str = "http://localhost:8080"
     sentry_dsn: str = ""
     # One user's AI spend per UTC day; 0 turns the cap off.
