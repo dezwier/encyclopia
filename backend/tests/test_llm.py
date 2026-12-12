@@ -6,6 +6,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 from lfd_llm import LLM, Usage
+from lfd_llm.client import DEFAULT_MODEL
 
 from app.core.errors import AppError
 from app.features.platform import llm as llm_module
@@ -37,6 +38,26 @@ def openai_llm(monkeypatch):
         return llm
 
     return install
+
+
+@pytest.fixture
+def fresh_llm(monkeypatch):
+    """get_llm() built again from this test's environment, then the cached one restored."""
+    get_llm.cache_clear()
+    yield monkeypatch
+    get_llm.cache_clear()
+
+
+def test_model_is_lfd_llms_default(fresh_llm):
+    # gpt-5-mini was shut down on 2026-12-11: every call to it got a 404 from OpenAI.
+    fresh_llm.delenv("OPENAI_MODEL", raising=False)
+    assert get_llm().model == DEFAULT_MODEL != "gpt-5-mini"
+
+
+def test_openai_model_env_overrides_the_default(fresh_llm):
+    # So OPENAI_MODEL on a Railway service wins over lfd-llm's default: leave it unset.
+    fresh_llm.setenv("OPENAI_MODEL", "gpt-5.6-luna")
+    assert get_llm().model == "gpt-5.6-luna"
 
 
 def test_user_daily_allowance(session, user):
