@@ -21,7 +21,7 @@ def create_app() -> FastAPI:
     register_models()
     settings = get_settings()
     configure_logging()
-    lfd_errors.init(settings.sentry_dsn, app="encyclopia-api", environment=settings.environment)
+    lfd_errors.init(settings.sentry_dsn, app="encyclopia-api")
     app = FastAPI(title="Adaptive Mastery", version="0.1.0")
     app.add_middleware(
         CORSMiddleware,
