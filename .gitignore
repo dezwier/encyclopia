@@ -13,3 +13,7 @@ flutter/ios/Pods/
 flutter/android/.gradle/
 .DS_Store
 firebase-service-account.json
+
+# Railway IaC: the SDK install and the cutover snapshot
+.railway/node_modules/
+.railway/.cac-migration.json
