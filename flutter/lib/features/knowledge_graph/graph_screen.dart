@@ -958,7 +958,7 @@ class _GraphScreenState extends State<GraphScreen>
     const trailGap = 6.0;
     final showTrail = showChrome && trail.isNotEmpty;
     final trailBottom = keyboard +
-        (safeBottom > 0 ? (safeBottom - 10).clamp(2.0, safeBottom) : 8.0);
+        (safeBottom > 0 ? math.max(safeBottom - 10, math.min(2.0, safeBottom)) : 8.0); // no clamp: bounds cross under 2 px
     final floatBottom = trailBottom + (showTrail ? trailHeight + trailGap : 8);
     if (_jobsPanelOpen && !graph.hasActiveJobs) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
