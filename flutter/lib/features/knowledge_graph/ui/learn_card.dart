@@ -4,9 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:lfd_sounds/lfd_sounds.dart';
 import 'package:lfd_ui/lfd_ui.dart';
 
-import '../../../core/audio/quiz_feedback_sounds.dart';
 import '../models.dart';
 import 'learn_check_bits.dart';
 import 'learn_pack_chrome.dart';
@@ -92,7 +92,7 @@ class _LearnFlipCardState extends State<LearnFlipCard> {
   void _reveal({required bool correct}) {
     _answerCorrect = correct;
     _markRevealed();
-    unawaited(QuizFeedbackSounds.play(correct: correct));
+    unawaited(AnswerSounds.play(correct: correct));
   }
 
   void _onSelectMc(int choiceIndex) {
