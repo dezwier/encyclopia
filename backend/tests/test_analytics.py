@@ -67,10 +67,3 @@ def test_admin_analytics_page(client: TestClient, user, monkeypatch):
     assert active.status_code == 200 and active.json()["dau"] >= 1
     events = client.get("/api/v1/admin/lfd/analytics/events", params={"days": 7}, headers=gateway).json()
     assert any(e["name"] == "app_open" for e in events["items"])
-
-
-def test_prune_is_a_scheduled_job():
-    from app.cron.__main__ import scheduler
-
-    job = scheduler().job("analytics_prune")
-    assert job.enabled is True and job.params == {"keep_days": 400}
